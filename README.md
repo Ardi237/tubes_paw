@@ -1,8 +1,17 @@
 # Tubes PAW — Yusuf Fotocopy
 
-Project Laravel 12 untuk tugas besar PAW2. Setiap anggota mengerjakan modulnya di branch sendiri. Cara menyusun controller, service, Blade, dan pengujian di dalam modul bebas selama data dan integrasi antarmodul tetap aman.
+Project Laravel 12 untuk tugas besar PAW2. Repository ini memakai pembagian modul per anggota. Setiap anggota bebas menentukan detail implementasi controller, Form Request, Blade, dan pengujian pada modulnya, tetapi fondasi, kontrak integrasi, dan alur Git di bawah harus dipatuhi.
+
+## Kebutuhan lokal
+
+- Laragon dengan PHP 8.2 atau lebih baru dan MySQL aktif.
+- Composer.
+- Node.js dan npm.
+- Git.
 
 ## Menyiapkan project pertama kali
+
+Cara yang paling aman adalah melakukan clone langsung di folder web Laragon.
 
 ```powershell
 cd C:\laragon\www
@@ -14,7 +23,13 @@ Copy-Item .env.example .env
 php artisan key:generate
 ```
 
-Nyalakan MySQL dari Laragon, buat database `tubes_paw`, lalu isi `.env`:
+Jika project sudah diunduh di lokasi lain, pindahkan folder lengkapnya ke `C:\laragon\www\tubes_paw`, lalu jalankan perintah instalasi mulai dari `composer install`.
+
+### Database dan `.env`
+
+1. Jalankan Apache/Nginx dan MySQL dari Laragon.
+2. Buat database kosong bernama `tubes_paw` melalui HeidiSQL, phpMyAdmin, atau terminal MySQL.
+3. Ubah bagian database pada `.env` menjadi:
 
 ```dotenv
 DB_CONNECTION=mysql
@@ -25,79 +40,123 @@ DB_USERNAME=root
 DB_PASSWORD=
 ```
 
-Jalankan project:
+4. Jalankan migration:
 
 ```powershell
 php artisan migrate
+```
+
+Jangan mengirim `.env` ke GitHub. File tersebut berisi konfigurasi komputer masing-masing dan sudah dilindungi oleh `.gitignore`.
+
+### Menjalankan aplikasi
+
+Gunakan terminal terpisah untuk Vite:
+
+```powershell
 npm run dev
+```
+
+Project dapat dibuka melalui alamat Laragon, misalnya `http://tubes_paw.test`. Jika virtual host Laragon belum aktif, gunakan:
+
+```powershell
 php artisan serve
 ```
 
-Jangan masukkan `.env`, `vendor`, `node_modules`, database lokal, cache, atau log ke commit.
+## Mengambil perubahan terbaru
 
-## Papan pembagian kerja
-
-Folder `team_board` berisi papan Streamlit sederhana tanpa login dan database. Papan tersebut menampilkan tugas, branch, dan perintah Git setiap anggota.
-
-```powershell
-cd C:\laragon\www\tubes_paw\team_board
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run app.py
-```
-
-## Pembagian utama
-
-| Anggota | Branch | Fokus |
-| --- | --- | --- |
-| Ardi Okdianto | `feature/transaction-engine-ardi` | Penjualan, transaction engine, dan integrasi |
-| Zahra Putrifara Zakiya | `feature/ui-team-board-zahra` | UI bersama dan papan kerja Streamlit |
-| Alfon Naufal Lainthang | `feature/catalog-purchase-alfon` | Produk, pemasok, dan pembelian |
-| Muzdalifah Rahmadaniah | `feature/finance-muzdalifah` | Keuangan dan saldo |
-| Syah Radity | `feature/inventory-report-syah` | Persediaan, dashboard, dan laporan |
-
-Project tidak mewajibkan fitur autentikasi pada tahap ini.
-
-## Cara mulai bekerja
-
-Ambil `main` terbaru terlebih dahulu:
+Sebelum mulai mengerjakan fitur baru, perbarui `main` terlebih dahulu.
 
 ```powershell
 git switch main
 git pull origin main
 ```
 
-Jika branch belum pernah dibuka di komputer:
+Jangan mengembangkan fitur langsung di `main`.
+
+## Branch anggota
+
+| Anggota | Branch | Fokus integrasi |
+| --- | --- | --- |
+| Ardi Okdianto | `feature/transaction-engine-ardi` | Transaction engine, Sales/POS, posting stok dan keuangan |
+| Zahra Putrifara Zakiya | `feature/auth-ui-zahra` | Authentication, role, layout, dan komponen bersama |
+| Alfon Naufal Lainthang | `feature/catalog-purchase-alfon` | Produk, supplier, dan input pembelian |
+| Muzdalifah Rahmadaniah | `feature/finance-muzdalifah` | Akun, kategori transaksi, pemasukan, pengeluaran, dan saldo |
+| Syah Radity | `feature/inventory-report-syah` | Inventory, dashboard, laporan, dan ekspor |
+
+Masuk ke branch masing-masing setelah `main` terbaru sudah ditarik:
+
+```powershell
+git switch nama-branch
+```
+
+Jika branch belum tersedia secara lokal:
 
 ```powershell
 git switch --track origin/nama-branch
 ```
 
-Jika branch sudah tersedia secara lokal:
+## Fondasi yang wajib dijaga
 
-```powershell
-git switch nama-branch
-git pull origin nama-branch
-```
+- Satu modul memiliki satu pemilik utama.
+- Controller mengatur alur request; logic yang mengubah beberapa tabel berada di service.
+- Modul anggota lain tidak mengubah stok atau saldo secara langsung.
+- Perubahan struktur database dibuat dengan migration baru. Jangan mengubah migration yang sudah dipakai bersama dan jangan menjalankan `migrate:fresh` pada database berisi data penting.
+- Route, Form Request, nama relasi, dan kontrak service yang digunakan lintas modul harus dikomunikasikan sebelum diubah.
+- Tabel pembelian, metode pembayaran, dan pengeluaran berulang harus disepakati terlebih dahulu sebelum fitur terkait diintegrasikan.
+- Detail halaman, susunan method, dan pendekatan implementasi internal tetap menjadi keputusan pemilik modul selama kontrak integrasi dan kriteria selesai dipenuhi.
 
-Setelah itu, anggota bebas mengerjakan modulnya. Jangan mengembangkan fitur langsung di `main`.
+## Menyimpan pekerjaan fitur
 
-## Cara mengirim fitur
+Periksa perubahan dan stage hanya file yang memang termasuk fitur tersebut.
 
 ```powershell
 git status
-git add <file-yang-diubah>
-git commit -m "feat(modul): ringkasan perubahan"
+git add app\Http\Controllers\NamaController.php
+git add resources\views\nama-modul
+git add routes\nama-modul.php
+```
+
+Contoh commit:
+
+```powershell
+git commit -m "feat(products): add product create flow"
+```
+
+Gunakan awalan yang mudah dibaca:
+
+- `feat`: fitur baru.
+- `fix`: perbaikan bug.
+- `refactor`: perubahan struktur tanpa mengubah hasil fitur.
+- `test`: penambahan atau perbaikan pengujian.
+- `docs`: dokumentasi.
+- `chore`: konfigurasi atau pekerjaan pemeliharaan.
+
+Kirim commit ke branch sendiri:
+
+```powershell
 git push -u origin nama-branch
 ```
 
-Push berikutnya cukup menggunakan `git push`.
+Push berikutnya pada branch yang sama cukup menggunakan `git push`.
 
-Sebelum menyerahkan fitur, pastikan migration berjalan, halaman dapat dibuka, validasi dasar tersedia, dan `php artisan test` tidak gagal karena perubahan tersebut. Kirim nama branch, ringkasan fitur, migration baru, cara menguji, dan screenshot kepada Ardi. Ardi yang meninjau serta menggabungkan branch ke `main`.
+## Pemeriksaan sebelum push
 
-## Batas yang perlu dijaga
+- `php artisan migrate` berhasil pada database lokal.
+- Halaman fitur dapat dibuka dan keadaan data kosong tidak menyebabkan error.
+- Input wajib, format salah, dan hak akses sudah divalidasi.
+- Perubahan stok, saldo, atau transaksi diuji untuk kondisi berhasil dan gagal.
+- `php artisan test` berhasil atau kegagalan yang belum terkait fitur sudah dicatat.
+- `git status` tidak memuat `.env`, `vendor`, `node_modules`, database lokal, atau file sementara.
+- Anggota dapat menjelaskan route, controller, validasi, Blade, serta relasi yang dibuat.
 
-- Migration lama yang sudah dipakai bersama tidak diubah; buat migration baru.
-- Controller tidak mengubah stok atau saldo milik modul lain secara langsung.
-- Nama route, relasi, foreign key, dan kontrak service yang dipakai bersama dibicarakan sebelum diubah.
-- Susunan method, komponen internal, urutan membuat halaman, dan gaya implementasi tetap bebas.
+## Integrasi oleh Ardi
+
+Anggota tidak menggabungkan branch sendiri ke `main`. Setelah branch selesai:
+
+1. Push commit terakhir ke branch masing-masing.
+2. Kirim nama branch, ringkasan fitur, migration yang ditambahkan, cara menguji, dan screenshot kepada Ardi.
+3. Ardi meninjau kontrak service, relasi, migration, dan konflik file bersama.
+4. Perbaikan dapat dilakukan oleh anggota di branch yang sama atau oleh Ardi saat integrasi disepakati.
+5. Ardi menjalankan pengujian lintas modul sebelum merge ke `main`.
+
+Urutan integrasi yang disarankan adalah fondasi authentication/layout, master produk dan keuangan, transaction engine, lalu dashboard serta laporan. Urutan ini hanya menjaga dependency; implementasi di dalam modul tetap fleksibel.
