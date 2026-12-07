@@ -71,7 +71,6 @@ Jika branch belum pernah dibuka di komputer:
 
 ```powershell
 git switch --track origin/nama-branch
-git merge main
 ```
 
 Jika branch sudah tersedia secara lokal:
@@ -79,10 +78,9 @@ Jika branch sudah tersedia secara lokal:
 ```powershell
 git switch nama-branch
 git pull origin nama-branch
-git merge main
 ```
 
-Perintah `git merge main` memasukkan perubahan terbaru dari `main` ke branch fitur. Jika muncul conflict, jangan menebak; kirim daftar file conflict kepada Ardi. Setelah itu, anggota bebas mengerjakan modulnya. Jangan mengembangkan fitur langsung di `main`.
+Setelah itu, anggota bebas mengerjakan modulnya. Jangan mengembangkan fitur langsung di `main`.
 
 ## Cara mengirim fitur
 

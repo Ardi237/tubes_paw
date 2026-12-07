@@ -80,9 +80,6 @@ git switch --track origin/{branch}
 git switch {branch}
 git pull origin {branch}
 
-# Masukkan main terbaru ke branch aktif
-git merge main
-
 # Setelah fitur selesai
 git status
 git add <file-yang-diubah>
@@ -107,7 +104,6 @@ with st.container(border=True):
     st.markdown(
         """
         - Ambil perubahan terbaru dari `main` sebelum mulai.
-        - Setelah masuk branch sendiri, jalankan `git merge main` agar perubahan terbaru ikut masuk.
         - Bebas menentukan susunan controller, service, Blade, dan cara pengujian di dalam modul sendiri.
         - Jangan mengubah stok, saldo, migration lama, atau file milik anggota lain tanpa koordinasi.
         - Setelah selesai, push ke branch sendiri dan kirim nama branch serta cara menguji kepada Ardi.
