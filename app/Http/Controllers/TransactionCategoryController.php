@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use App\Models\TransactionCategory;
-use App\Models\TransactionType;
 
 class TransactionCategoryController extends Controller
 {
@@ -17,13 +17,16 @@ class TransactionCategoryController extends Controller
         return response()->json($categories);
     }
 
-    // 2. Simpan kategori baru (Validasi Unik)
+    // 2. Simpan kategori baru (Validasi Unik per jenis transaksi)
     public function store(Request $request)
     {
-        // Validasi: pastikan jenis transaksi ada, dan nama kategori belum dipakai di jenis transaksi yang sama
         $request->validate([
             'transaction_type_id' => 'required|exists:transaction_type,transaction_type_id',
-            'category_name'       => 'required|unique:transaction_category,category_name,NULL,id,transaction_type_id,'.$request->transaction_type_id,
+            'category_name'       => [
+                'required',
+                Rule::unique('transaction_category', 'category_name')
+                    ->where('transaction_type_id', $request->transaction_type_id),
+            ],
         ]);
 
         $category = TransactionCategory::create([
@@ -38,20 +41,29 @@ class TransactionCategoryController extends Controller
         ], 201);
     }
 
-    // 3. Update Kategori
+    // 3. Update Kategori (dengan validasi unik & is_active)
     public function update(Request $request, string $id)
     {
         $category = TransactionCategory::findOrFail($id);
-        
-        $request->validate([
-            'category_name' => 'required',
+
+        $validated = $request->validate([
+            'transaction_type_id' => 'sometimes|exists:transaction_type,transaction_type_id',
+            'category_name'       => [
+                'sometimes',
+                'required',
+                Rule::unique('transaction_category', 'category_name')
+                    ->where('transaction_type_id', $request->transaction_type_id ?? $category->transaction_type_id)
+                    ->ignore($category->category_id, 'category_id'),
+            ],
+            'is_active'           => 'sometimes|boolean',
         ]);
 
-        $category->update([
-            'category_name' => $request->category_name,
-        ]);
+        $category->update($validated);
 
-        return response()->json(['message' => 'Kategori berhasil diupdate', 'data' => $category]);
+        return response()->json([
+            'message' => 'Kategori berhasil diupdate',
+            'data'    => $category
+        ]);
     }
 
     // 4. Soft Delete (Syarat: Gunakan is_active)
@@ -59,9 +71,10 @@ class TransactionCategoryController extends Controller
     {
         $category = TransactionCategory::findOrFail($id);
         
-        // Jangan dihapus, tapi nonaktifkan
         $category->update(['is_active' => false]);
 
-        return response()->json(['message' => 'Kategori berhasil dinonaktifkan (is_active = false).']);
+        return response()->json([
+            'message' => 'Kategori berhasil dinonaktifkan (is_active = false).'
+        ]);
     }
 }
