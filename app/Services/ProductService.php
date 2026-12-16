@@ -3,8 +3,8 @@
 namespace App\Services;
 
 use App\Models\Product;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class ProductService
@@ -16,9 +16,7 @@ class ProductService
             $type = $data['product_type'];
 
             if (! in_array($type, ['goods', 'service'], true)) {
-                throw new InvalidArgumentException(
-                    'Tipe produk tidak valid.'
-                );
+                throw new InvalidArgumentException('Tipe produk tidak valid.');
             }
 
             // Simpan data utama produk.
@@ -26,28 +24,32 @@ class ProductService
                 Arr::only($data, [
                     'product_code',
                     'product_name',
-                    'product_type',
                     'description',
                     'selling_price',
+                    'product_type',
                     'is_active',
                 ])
             );
 
-            // Simpan detail sesuai tipe produk.
             if ($type === 'goods') {
-                $product->goods()->create(
-                    Arr::only($data, [
-                        'stock',
-                        'minimum_stock',
-                    ])
-                );
+                // Barang baru dimulai dengan stok nol.
+                // Stok masuk dicatat melalui proses pembelian.
+                $product->goods()->create([
+                    'stock_quantity' => 0,
+                    'average_cost' => 0,
+                    'minimum_stock' => $data['minimum_stock'] ?? 0,
+                    'is_active' => $data['is_active'] ?? true,
+                ]);
+            } else {
+                // Unit wajib diisi karena kolom unit_name
+                // di database tidak boleh kosong.
+                $product->service()->create([
+                    'unit_name' => $data['unit_name'],
+                    'is_active' => $data['is_active'] ?? true,
+                ]);
             }
 
-            if ($type === 'service') {
-                $product->service()->create([]);
-            }
-
-            return $product->load(['goods', 'service']);
+            return $product->load(['goods', 'service.serviceVariants']);
         });
     }
 
@@ -55,8 +57,8 @@ class ProductService
     {
         return DB::transaction(function () use ($product, $data) {
 
-            $type = $product->product_type;
-
+            // Tipe produk tidak boleh diganti sembarangan,
+            // karena barang dan jasa mempunyai struktur berbeda.
             $product->update(
                 Arr::only($data, [
                     'product_code',
@@ -67,28 +69,50 @@ class ProductService
                 ])
             );
 
-            if ($type === 'goods') {
-                $product->goods()->updateOrCreate(
-                    ['product_id' => $product->product_id],
-                    Arr::only($data, [
-                        'stock',
-                        'minimum_stock',
-                    ])
-                );
+            if ($product->product_type === 'goods') {
+                $good = $product->goods()->firstOrFail();
+
+                // Jangan mengubah stock_quantity dari sini.
+                // Perubahan stok menjadi tanggung jawab
+                // transaction engine.
+                $good->update([
+                    'minimum_stock' => $data['minimum_stock'],
+                    'is_active' => $data['is_active'] ?? true,
+                ]);
+            } else {
+                $service = $product->service()->firstOrFail();
+
+                $service->update([
+                    'unit_name' => $data['unit_name'],
+                    'is_active' => $data['is_active'] ?? true,
+                ]);
             }
 
-            if ($type === 'service') {
-                $product->service()->firstOrCreate([]);
-            }
-
-            return $product->load(['goods', 'service']);
+            return $product->load(['goods', 'service.serviceVariants']);
         });
     }
 
     public function deactivate(Product $product): Product
     {
-        $product->update(['is_active' => false]);
+        return DB::transaction(function () use ($product) {
 
-        return $product;
+            $product->update(['is_active' => false]);
+
+            if ($product->product_type === 'goods') {
+                $product->goods()->update(['is_active' => false]);
+            } else {
+                $service = $product->service()->first();
+
+                if ($service) {
+                    $service->update(['is_active' => false]);
+
+                    $service->serviceVariants()->update([
+                        'is_active' => false,
+                    ]);
+                }
+            }
+
+            return $product->load(['goods', 'service.serviceVariants']);
+        });
     }
 }
