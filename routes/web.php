@@ -1,8 +1,7 @@
-
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -11,11 +10,11 @@ Route::get('/', function () {
 Route::middleware('guest')->group(function () {
 
     Route::get('/login', [
-        AuthController::class, 'showLogin'
+        AuthController::class, 'showLogin',
     ])->name('login');
 
     Route::post('/login', [
-        AuthController::class, 'login'
+        AuthController::class, 'login',
     ])->middleware('throttle:5,1')->name('login.process');
 
 });
@@ -23,7 +22,7 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
 
     Route::post('/logout', [
-        AuthController::class, 'logout'
+        AuthController::class, 'logout',
     ])->name('logout');
 
     Route::get('/dashboard', function () {
@@ -33,7 +32,7 @@ Route::middleware('auth')->group(function () {
 
         return redirect()->route('karyawan.dashboard');
     })->middleware('role:owner,karywan')
-      ->name('dashboard');
+        ->name('dashboard');
 
     Route::middleware('role:owner')
         ->prefix('owner')

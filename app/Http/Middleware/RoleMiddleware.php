@@ -16,11 +16,11 @@ class RoleMiddleware
     ): Response {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return redirect()->route('login');
         }
 
-        if (!$user->is_active) {
+        if (! $user->is_active) {
             Auth::logout();
 
             $request->session()->invalidate();
@@ -31,7 +31,7 @@ class RoleMiddleware
                 ->with('error', 'Akun Anda tidak aktif.');
         }
 
-        if (!in_array($user->hak_akses, $roles, true)) {
+        if (! in_array($user->hak_akses, $roles, true)) {
             abort(403, 'Anda tidak memiliki hak akses.');
         }
 
