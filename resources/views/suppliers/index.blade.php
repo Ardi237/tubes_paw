@@ -1,0 +1,119 @@
+@extends('layouts.app')
+
+@section('title', 'Data Supplier')
+
+@section('content')
+
+<div class="card">
+
+    <h2>Manajemen Supplier</h2>
+    <p>Kelola data pemasok barang Yusuf Fotocopy.</p>
+
+    <a href="{{ route('suppliers.create') }}" class="btn">
+        + Tambah Supplier
+    </a>
+
+    <form method="GET" action="{{ route('suppliers.index') }}">
+
+        <label>Cari Supplier</label>
+
+        <input type="text"
+               name="search"
+               value="{{ request('search') }}"
+               placeholder="Nama atau kode supplier">
+
+        <br><br>
+
+        <button type="submit" class="btn">Cari</button>
+
+        <a href="{{ route('suppliers.index') }}" class="btn btn-secondary">
+            Reset
+        </a>
+
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>No</th>
+                <th>Kode</th>
+                <th>Nama Supplier</th>
+                <th>Kontak</th>
+                <th>Telepon</th>
+                <th>Barang Terhubung</th>
+                <th>Status</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            @forelse($suppliers as $supplier)
+
+                <tr>
+                    <td>{{ $suppliers->firstItem() + $loop->index }}</td>
+
+                    <td>{{ $supplier->supplier_code }}</td>
+
+                    <td>{{ $supplier->supplier_name }}</td>
+
+                    <td>{{ $supplier->contact_person ?? '-' }}</td>
+
+                    <td>{{ $supplier->phone ?? '-' }}</td>
+
+                    <td>
+                        {{ $supplier->goodsSuppliers->where('is_active', true)->count() }}
+                        barang
+                    </td>
+
+                    <td>
+                        {{ $supplier->is_active ? 'Aktif' : 'Nonaktif' }}
+                    </td>
+
+                    <td>
+                        <div class="actions">
+
+                            <a href="{{ route('suppliers.edit', $supplier->supplier_id) }}"
+                               class="btn">
+                                Edit
+                            </a>
+
+                            @if($supplier->is_active)
+
+                                <form method="POST"
+                                      action="{{ route('suppliers.destroy', $supplier->supplier_id) }}"
+                                      onsubmit="return confirm('Nonaktifkan supplier ini?')">
+
+                                    @csrf
+                                    @method('DELETE')
+
+                                    <button class="btn btn-danger">
+                                        Nonaktifkan
+                                    </button>
+
+                                </form>
+
+                            @endif
+
+                        </div>
+                    </td>
+                </tr>
+
+            @empty
+
+                <tr>
+                    <td colspan="8">Belum ada data supplier.</td>
+                </tr>
+
+            @endforelse
+
+        </tbody>
+    </table>
+
+    <br>
+
+    {{ $suppliers->links() }}
+
+</div>
+
+@endsection
