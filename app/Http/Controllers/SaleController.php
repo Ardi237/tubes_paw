@@ -4,12 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreSaleRequest;
 use App\Http\Requests\UpdateSaleRequest;
+use App\Models\Account;
 use App\Models\Good;
 use App\Models\Sale;
 use App\Models\ServiceVariant;
 use App\Services\SaleService;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class SaleController extends Controller
@@ -56,7 +60,13 @@ class SaleController extends Controller
             'details.saleService.serviceVariant.service.product',
         ]);
 
-        return view('sales.show', compact('sale'));
+        $paymentAccounts = Account::query()
+            ->where('is_active', true)
+            ->whereHas('balance')
+            ->orderBy('account_name')
+            ->get();
+
+        return view('sales.show', compact('sale', 'paymentAccounts'));
     }
 
     public function edit(Sale $sale): View
@@ -94,6 +104,27 @@ class SaleController extends Controller
         return redirect()
             ->route('sales.show', $sale)
             ->with('success', 'Draft penjualan berhasil dibatalkan.');
+    }
+
+    public function submit(Request $request, Sale $sale): RedirectResponse
+    {
+        $validated = $request->validate([
+            'payment_account_id' => [
+                'required',
+                'integer',
+                Rule::exists('account', 'account_id')
+                    ->where(fn (Builder $query) => $query->where('is_active', true)),
+            ],
+        ]);
+
+        $this->saleService->submit(
+            $sale,
+            (int) $validated['payment_account_id']
+        );
+
+        return redirect()
+            ->route('sales.show', $sale)
+            ->with('success', 'Penjualan berhasil diajukan dan diposting.');
     }
 
     private function catalogData(): array

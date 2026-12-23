@@ -13,6 +13,7 @@ class InventoryReportController extends Controller
 
         $sales = DB::table('sales_detail')
             ->join('sales', 'sales.sales_id', '=', 'sales_detail.sales_id')
+            ->where('sales.status', 'posted')
             ->whereDate('sales.sales_date', '>=', $start)
             ->whereDate('sales.sales_date', '<=', $end)
             ->selectRaw('COALESCE(SUM(sales_detail.subtotal), 0) as total_sales')
@@ -113,6 +114,7 @@ class InventoryReportController extends Controller
     {
         return DB::table('sales')
             ->leftJoin('sales_detail', 'sales_detail.sales_id', '=', 'sales.sales_id')
+            ->where('sales.status', 'posted')
             ->whereDate('sales.sales_date', '>=', $start)
             ->whereDate('sales.sales_date', '<=', $end)
             ->select('sales.sales_id', 'sales.sales_number', 'sales.sales_date')

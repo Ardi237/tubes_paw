@@ -77,18 +77,58 @@
 
     @if($sale->status === 'draft')
         <p>Draft ini belum memengaruhi stok atau saldo akun.</p>
-        <form method="POST" action="{{ route('sales.cancel', $sale) }}" style="margin-top: 16px;">
-            @csrf
-            <button type="submit" class="btn btn-danger" onclick="return confirm('Batalkan draft penjualan ini?')">
-                Batalkan Draft
-            </button>
-        </form>
+        <div class="actions" style="margin-top: 16px; align-items: flex-end;">
+            <form method="POST" action="{{ route('sales.submit', $sale) }}">
+                @csrf
+                <div class="form-group" style="margin-bottom: 10px; min-width: 260px;">
+                    <label for="payment_account_id">Terima pembayaran ke akun</label>
+                    <select id="payment_account_id" name="payment_account_id" required>
+                        <option value="">Pilih akun penerimaan</option>
+                        @foreach($paymentAccounts as $account)
+                            <option value="{{ $account->account_id }}" @selected(old('payment_account_id') == $account->account_id)>
+                                {{ $account->account_name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                    @disabled($paymentAccounts->isEmpty())
+                    onclick="return confirm('Posting penjualan ini? Stok dan saldo akan diperbarui.')"
+                >
+                    Ajukan dan Posting
+                </button>
+            </form>
+
+            <form method="POST" action="{{ route('sales.cancel', $sale) }}">
+                @csrf
+                <button type="submit" class="btn btn-danger" onclick="return confirm('Batalkan draft penjualan ini?')">
+                    Batalkan Draft
+                </button>
+            </form>
+        </div>
+
+        @if($paymentAccounts->isEmpty())
+            <p class="text-danger">Belum ada akun penerimaan aktif yang memiliki saldo.</p>
+        @endif
     @elseif($sale->status === 'cancelled')
         <p>Penjualan ini telah dibatalkan. Detail disimpan sebagai riwayat.</p>
     @elseif($sale->status === 'submitted')
         <p>Penjualan sedang menunggu proses posting.</p>
     @elseif($sale->status === 'posted')
         <p>Penjualan sudah diposting ke stok dan keuangan.</p>
+        @if($sale->paymentAccount)
+            <p><strong>Akun penerimaan:</strong> {{ $sale->paymentAccount->account_name }}</p>
+        @endif
+        @if($sale->transaction && auth()->user()->hak_akses === 'owner')
+            <p>
+                <strong>Transaksi:</strong>
+                <a class="text-link" href="{{ route('finance.index') }}#transaction-{{ $sale->transaction_id }}">
+                    {{ $sale->transaction->transaction_number }}
+                </a>
+            </p>
+        @endif
     @endif
 </div>
 @endsection

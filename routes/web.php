@@ -92,6 +92,8 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('role:owner,karywan')->group(function (): void {
         Route::resource('sales', SaleController::class)
             ->except(['destroy']);
+        Route::post('/sales/{sale}/submit', [SaleController::class, 'submit'])
+            ->name('sales.submit');
         Route::post('/sales/{sale}/cancel', [SaleController::class, 'cancel'])
             ->name('sales.cancel');
     });

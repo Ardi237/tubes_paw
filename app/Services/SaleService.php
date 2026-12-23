@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Events\SaleSubmitted;
 use App\Models\Good;
 use App\Models\Sale;
 use App\Models\SaleDetail;
@@ -67,6 +68,31 @@ class SaleService
             $lockedSale->update(['status' => Sale::STATUS_CANCELLED]);
 
             return $this->freshDraft($lockedSale);
+        }, 3);
+    }
+
+    public function submit(Sale $sale, int $paymentAccountId): Sale
+    {
+        return DB::transaction(function () use ($sale, $paymentAccountId): Sale {
+            $lockedSale = Sale::query()
+                ->whereKey($sale->sales_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedSale->status === Sale::STATUS_POSTED && $lockedSale->transaction_id !== null) {
+                return $this->freshPostedSale($lockedSale);
+            }
+
+            $this->ensureDraft($lockedSale, 'diajukan');
+            $lockedSale->update([
+                'status' => Sale::STATUS_SUBMITTED,
+                'payment_account_id' => $paymentAccountId,
+                'submitted_at' => now(),
+            ]);
+
+            SaleSubmitted::dispatch($lockedSale);
+
+            return $this->freshPostedSale($lockedSale);
         }, 3);
     }
 
@@ -243,6 +269,18 @@ class SaleService
             'user',
             'details.saleGood.good.product',
             'details.saleService.serviceVariant.service.product',
+        ]);
+    }
+
+    private function freshPostedSale(Sale $sale): Sale
+    {
+        return $sale->fresh([
+            'user',
+            'paymentAccount.balance',
+            'transaction.details.account',
+            'details.saleGood.good.product',
+            'details.saleService.serviceVariant.service.product',
+            'details.saleMovement.productMovement',
         ]);
     }
 

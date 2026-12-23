@@ -93,6 +93,25 @@ FinancePostingService
 `PurchasePostingService` menjadi referensi pola locking, atomisitas, dan idempotensi
 untuk posting penjualan.
 
+Implementasi Tahap 6 menggunakan event sinkron. Perubahan status menjadi `submitted`,
+pengurangan stok, movement, transaksi keuangan, saldo akun, dan status `posted` berada
+dalam satu database transaction. Jika listener gagal, perubahan status awal ikut
+di-rollback sehingga penjualan kembali menjadi `draft`.
+
+Urutan lock:
+
+```text
+sales
+  -> sales_detail
+  -> sales_goods / sales_services
+  -> goods (urut goods_id)
+  -> account_balance
+```
+
+Urutan tetap pada barang mengurangi risiko deadlock ketika beberapa penjualan diposting
+bersamaan. Lock pada baris sale serta pemeriksaan `status` dan `transaction_id` mencegah
+posting ganda.
+
 ## Verifikasi Tahap 4
 
 - [x] Migration berjalan pada SQLite dan MySQL.
@@ -115,3 +134,20 @@ untuk posting penjualan.
 - [x] Draft tidak mengubah stok atau data keuangan.
 - [x] Route, controller, menu, dan Blade tersedia untuk owner dan karyawan.
 - [x] Seluruh 54 test proyek lulus dengan 292 assertion.
+
+## Verifikasi Tahap 6
+
+- [x] Penjualan campuran barang dan jasa dapat diposting.
+- [x] Stok barang berkurang dan jasa tidak mengubah stok.
+- [x] `product_movements` dan `sale_movements` tercatat untuk detail barang.
+- [x] `sales_goods.unit_cost` dibekukan dari average cost saat posting.
+- [x] Transaksi `IN/SALE`, `money_in`, dan saldo akun diperbarui.
+- [x] Status bergerak dari `draft` ke `submitted` lalu `posted`.
+- [x] Stok kurang mengembalikan seluruh perubahan.
+- [x] Kegagalan finance setelah movement mengembalikan seluruh perubahan.
+- [x] Subtotal yang tidak konsisten ditolak tanpa efek samping.
+- [x] Double-post dan redelivery event tidak menggandakan transaksi atau movement.
+- [x] Row lock diterapkan dalam urutan tetap untuk keamanan transaksi bersamaan.
+- [x] Dashboard dan laporan hanya menghitung penjualan berstatus `posted`.
+- [ ] Uji beban dua proses MySQL paralel dijalankan pada tahap pengujian integrasi akhir.
+- [x] Seluruh 61 test proyek lulus dengan 358 assertion.
