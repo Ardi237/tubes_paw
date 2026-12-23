@@ -79,7 +79,62 @@ class SalesDraftWebFlowTest extends TestCase
         $this->actingAs($this->user('karywan'))
             ->get(route('sales.create'))
             ->assertOk()
-            ->assertSee('Buat Draft Penjualan');
+            ->assertSee('Buat Draft Penjualan')
+            ->assertSee(route('sales.index'))
+            ->assertDontSee(route('products.index'));
+    }
+
+    public function test_sales_form_has_live_total_controls_without_nan(): void
+    {
+        $owner = $this->user();
+        $this->good();
+        $this->serviceVariant();
+
+        $this->actingAs($owner)
+            ->get(route('sales.create'))
+            ->assertOk()
+            ->assertSee('Perkiraan total')
+            ->assertSee('+ Tambah Item')
+            ->assertSee('Simpan Draft')
+            ->assertSee('Rp 0,00')
+            ->assertDontSee('Rp NaN');
+    }
+
+    public function test_catalog_prices_with_more_than_two_decimals_are_rejected(): void
+    {
+        $owner = $this->user();
+
+        $this->actingAs($owner)->post(route('products.store'), [
+            'product_code' => 'INVALID-PRICE',
+            'product_name' => 'Harga Tidak Valid',
+            'selling_price' => '1000.999',
+            'product_type' => 'goods',
+            'minimum_stock' => 1,
+            'is_active' => 1,
+        ])->assertSessionHasErrors('selling_price');
+
+        $this->assertDatabaseMissing('product', [
+            'product_code' => 'INVALID-PRICE',
+        ]);
+
+        $serviceProduct = Product::query()->create([
+            'product_code' => 'SERVICE-PRICE',
+            'product_name' => 'Jasa Harga',
+            'selling_price' => '1000.00',
+            'product_type' => 'service',
+            'is_active' => true,
+        ]);
+        $serviceProduct->service()->create([
+            'unit_name' => 'lembar',
+            'is_active' => true,
+        ]);
+
+        $this->post(route('products.variants.store', $serviceProduct), [
+            'variant_name' => 'Presisi Salah',
+            'selling_price' => '500.123',
+        ])->assertSessionHasErrors('selling_price');
+
+        $this->assertDatabaseCount('service_variants', 0);
     }
 
     public function test_karyawan_can_create_and_view_a_mixed_draft(): void
@@ -190,5 +245,24 @@ class SalesDraftWebFlowTest extends TestCase
         ])->assertSessionHasErrors('status');
 
         $this->assertSame('1200.50', $sale->fresh()->total_amount);
+    }
+
+    public function test_draft_does_not_have_an_invoice_yet(): void
+    {
+        $owner = $this->user();
+        $good = $this->good();
+
+        $this->actingAs($owner)->post(route('sales.store'), [
+            'sales_date' => '2026-12-24 15:00:00',
+            'details' => [[
+                'item_type' => 'goods',
+                'item_id' => $good->goods_id,
+                'quantity' => 1,
+            ]],
+        ]);
+
+        $sale = Sale::query()->firstOrFail();
+
+        $this->get(route('sales.invoice', $sale))->assertStatus(409);
     }
 }

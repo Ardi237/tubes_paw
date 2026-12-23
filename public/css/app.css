@@ -535,6 +535,34 @@ small {
 
     .sidebar {
         width: 100%;
+        padding: 14px 12px;
+    }
+
+    .brand {
+        padding: 4px 8px 10px;
+    }
+
+    .brand h2 {
+        font-size: 22px;
+    }
+
+    .menu-label {
+        margin: 10px 8px 6px;
+    }
+
+    .sidebar-menu {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .sidebar-menu a,
+    .menu-disabled {
+        padding: 10px;
+    }
+
+    .sidebar-bottom {
+        display: none;
     }
 
     .content {
@@ -548,5 +576,46 @@ small {
 
     .login-card {
         padding: 24px;
+    }
+}
+
+@media (max-width: 480px) {
+    body {
+        font-size: 13px;
+    }
+
+    .content {
+        padding: 12px;
+    }
+
+    .navbar {
+        align-items: flex-start;
+    }
+
+    .navbar-user {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .page-header h1 {
+        font-size: 24px;
+    }
+
+    .card {
+        padding: 14px;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .actions > *,
+    .actions .btn {
+        width: 100%;
     }
 }

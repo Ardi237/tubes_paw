@@ -129,6 +129,11 @@
                 </a>
             </p>
         @endif
+        <div class="actions" style="margin-top: 16px;">
+            <a href="{{ route('sales.invoice', $sale) }}" class="btn btn-primary" target="_blank" rel="noopener">
+                Buka Invoice dan Cetak
+            </a>
+        </div>
     @endif
 </div>
 @endsection

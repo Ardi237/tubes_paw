@@ -51,7 +51,14 @@
             <h2>Item Penjualan</h2>
             <p>Harga diambil otomatis dari data produk. Satu item tidak boleh dipilih dua kali.</p>
         </div>
-        <button type="button" class="btn btn-secondary" data-add-row>+ Tambah Item</button>
+        <button
+            type="button"
+            class="btn btn-secondary"
+            data-add-row
+            @disabled($goods->isEmpty() && $serviceVariants->isEmpty())
+        >
+            + Tambah Item
+        </button>
     </div>
 
     <div data-sale-rows>

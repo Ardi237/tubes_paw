@@ -13,7 +13,7 @@ class ServiceVariantController extends Controller
 
         $data = $request->validate([
             'variant_name' => 'required|string|max:100',
-            'selling_price' => 'required|numeric|min:0',
+            'selling_price' => 'required|numeric|decimal:0,2|min:0',
         ]);
 
         $service = $product->service()->firstOrFail();
@@ -36,7 +36,7 @@ class ServiceVariantController extends Controller
 
         $data = $request->validate([
             'variant_name' => 'required|string|max:100',
-            'selling_price' => 'required|numeric|min:0',
+            'selling_price' => 'required|numeric|decimal:0,2|min:0',
             'is_active' => 'sometimes|boolean',
         ]);
 

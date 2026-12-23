@@ -90,6 +90,8 @@ Route::middleware('auth')->group(function (): void {
             ->name('purchases.cancel');
     });
     Route::middleware('role:owner,karywan')->group(function (): void {
+        Route::get('/sales/{sale}/invoice', [SaleController::class, 'invoice'])
+            ->name('sales.invoice');
         Route::resource('sales', SaleController::class)
             ->except(['destroy']);
         Route::post('/sales/{sale}/submit', [SaleController::class, 'submit'])

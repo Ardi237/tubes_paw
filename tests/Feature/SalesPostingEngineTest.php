@@ -193,6 +193,62 @@ class SalesPostingEngineTest extends TestCase
         ]);
     }
 
+    public function test_goods_only_sale_posts_stock_and_provides_invoice(): void
+    {
+        $owner = $this->owner();
+        $account = $this->paymentAccount($owner);
+        $good = $this->good();
+        $sale = $this->draft($owner, [[
+            'item_type' => 'goods',
+            'item_id' => $good->goods_id,
+            'quantity' => 2,
+        ]]);
+
+        $this->actingAs($owner)->post(route('sales.submit', $sale), [
+            'payment_account_id' => $account->account_id,
+        ])->assertRedirectToRoute('sales.show', $sale);
+
+        $this->assertSame(Sale::STATUS_POSTED, $sale->fresh()->status);
+        $this->assertSame(8, $good->fresh()->stock_quantity);
+        $this->assertDatabaseCount('product_movements', 1);
+        $this->assertDatabaseCount('sale_movements', 1);
+
+        $this->get(route('sales.invoice', $sale))
+            ->assertOk()
+            ->assertSee('Invoice Penjualan')
+            ->assertSee('LUNAS')
+            ->assertSee('Cetak Invoice')
+            ->assertSee($sale->sales_number);
+    }
+
+    public function test_service_only_sale_posts_finance_without_changing_stock(): void
+    {
+        $owner = $this->owner();
+        $account = $this->paymentAccount($owner);
+        $unrelatedGood = $this->good();
+        $variant = $this->serviceVariant();
+        $sale = $this->draft($owner, [[
+            'item_type' => 'service',
+            'item_id' => $variant->service_variant_id,
+            'quantity' => 2,
+        ]]);
+
+        $this->actingAs($owner)->post(route('sales.submit', $sale), [
+            'payment_account_id' => $account->account_id,
+        ])->assertRedirectToRoute('sales.show', $sale);
+
+        $this->assertSame(Sale::STATUS_POSTED, $sale->fresh()->status);
+        $this->assertSame(10, $unrelatedGood->fresh()->stock_quantity);
+        $this->assertDatabaseCount('product_movements', 0);
+        $this->assertDatabaseCount('sale_movements', 0);
+        $this->assertDatabaseHas('transaction_details', [
+            'transaction_id' => $sale->fresh()->transaction_id,
+            'money_in' => 1000.50,
+            'money_out' => 0,
+        ]);
+        $this->assertSame('2000.50', $account->balance->fresh()->current_balance);
+    }
+
     public function test_insufficient_stock_rolls_back_submission_and_every_posting_table(): void
     {
         $owner = $this->owner();
@@ -274,6 +330,83 @@ class SalesPostingEngineTest extends TestCase
         $this->assertDatabaseCount('product_movements', 0);
         $this->assertDatabaseCount('transactions', 0);
         $this->assertSame('1000.00', $account->balance->fresh()->current_balance);
+    }
+
+    public function test_second_item_failure_rolls_back_first_item_movement(): void
+    {
+        $owner = $this->owner();
+        $account = $this->paymentAccount($owner);
+        $firstGood = $this->good('SALE-FIRST', stock: 5);
+        $secondGood = $this->good('SALE-SECOND', stock: 0);
+        $sale = $this->draft($owner, [
+            [
+                'item_type' => 'goods',
+                'item_id' => $firstGood->goods_id,
+                'quantity' => 1,
+            ],
+            [
+                'item_type' => 'goods',
+                'item_id' => $secondGood->goods_id,
+                'quantity' => 1,
+            ],
+        ]);
+
+        $this->actingAs($owner)->post(route('sales.submit', $sale), [
+            'payment_account_id' => $account->account_id,
+        ])->assertSessionHasErrors('details.1.quantity');
+
+        $this->assertSame(Sale::STATUS_DRAFT, $sale->fresh()->status);
+        $this->assertSame(5, $firstGood->fresh()->stock_quantity);
+        $this->assertSame(0, $secondGood->fresh()->stock_quantity);
+        $this->assertDatabaseCount('product_movements', 0);
+        $this->assertDatabaseCount('sale_movements', 0);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->assertSame('1000.00', $account->balance->fresh()->current_balance);
+    }
+
+    public function test_inactive_product_is_rejected_during_posting(): void
+    {
+        $owner = $this->owner();
+        $account = $this->paymentAccount($owner);
+        $good = $this->good();
+        $sale = $this->draft($owner, [[
+            'item_type' => 'goods',
+            'item_id' => $good->goods_id,
+            'quantity' => 1,
+        ]]);
+        $good->product->update(['is_active' => false]);
+
+        $this->actingAs($owner)->post(route('sales.submit', $sale), [
+            'payment_account_id' => $account->account_id,
+        ])->assertSessionHasErrors('details.0.item_id');
+
+        $this->assertSame(Sale::STATUS_DRAFT, $sale->fresh()->status);
+        $this->assertSame(10, $good->fresh()->stock_quantity);
+        $this->assertDatabaseCount('product_movements', 0);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_inactive_payment_account_is_rejected_before_submission(): void
+    {
+        $owner = $this->owner();
+        $account = $this->paymentAccount($owner);
+        $good = $this->good();
+        $sale = $this->draft($owner, [[
+            'item_type' => 'goods',
+            'item_id' => $good->goods_id,
+            'quantity' => 1,
+        ]]);
+        $account->update(['is_active' => false]);
+
+        $this->actingAs($owner)->post(route('sales.submit', $sale), [
+            'payment_account_id' => $account->account_id,
+        ])->assertSessionHasErrors('payment_account_id');
+
+        $this->assertSame(Sale::STATUS_DRAFT, $sale->fresh()->status);
+        $this->assertNull($sale->fresh()->submitted_at);
+        $this->assertSame(10, $good->fresh()->stock_quantity);
+        $this->assertDatabaseCount('product_movements', 0);
+        $this->assertDatabaseCount('transactions', 0);
     }
 
     public function test_posted_sale_cannot_be_posted_twice(): void

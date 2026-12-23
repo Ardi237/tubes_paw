@@ -46,7 +46,7 @@ class ProductController extends Controller
             'product_code' => 'required|string|max:20|unique:product,product_code',
             'product_name' => 'required|string|max:100',
             'description' => 'nullable|string',
-            'selling_price' => 'required|numeric|min:0',
+            'selling_price' => 'required|numeric|decimal:0,2|min:0',
             'product_type' => 'required|in:goods,service',
             'minimum_stock' => 'required_if:product_type,goods|nullable|integer|min:0',
             'unit_name' => 'required_if:product_type,service|nullable|string|max:30',
@@ -81,7 +81,7 @@ class ProductController extends Controller
             ],
             'product_name' => 'required|string|max:100',
             'description' => 'nullable|string',
-            'selling_price' => 'required|numeric|min:0',
+            'selling_price' => 'required|numeric|decimal:0,2|min:0',
             'minimum_stock' => [
                 Rule::requiredIf($product->product_type === 'goods'),
                 'nullable',

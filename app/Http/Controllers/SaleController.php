@@ -127,6 +127,25 @@ class SaleController extends Controller
             ->with('success', 'Penjualan berhasil diajukan dan diposting.');
     }
 
+    public function invoice(Sale $sale): View
+    {
+        abort_if(
+            $sale->status !== Sale::STATUS_POSTED,
+            409,
+            'Invoice hanya tersedia untuk penjualan yang sudah diposting.'
+        );
+
+        $sale->load([
+            'user',
+            'paymentAccount',
+            'transaction',
+            'details.saleGood.good.product',
+            'details.saleService.serviceVariant.service.product',
+        ]);
+
+        return view('sales.invoice', compact('sale'));
+    }
+
     private function catalogData(): array
     {
         $goods = Good::query()
