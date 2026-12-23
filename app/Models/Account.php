@@ -47,4 +47,9 @@ class Account extends Model
     {
         return $this->hasMany(TransactionDetail::class, 'account_id', 'account_id');
     }
+
+    public function salesPayments(): HasMany
+    {
+        return $this->hasMany(Sale::class, 'payment_account_id', 'account_id');
+    }
 }

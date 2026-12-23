@@ -81,5 +81,22 @@ class DatabaseSeeder extends Seeder
                 'is_active' => true,
             ]
         );
+
+        $incomeType = TransactionType::query()->firstOrCreate(
+            ['transaction_type_code' => 'IN'],
+            [
+                'transaction_type_name' => 'Pemasukan',
+                'is_active' => true,
+            ]
+        );
+
+        TransactionCategory::query()->firstOrCreate(
+            ['transaction_categories_code' => 'SALE'],
+            [
+                'transaction_type_id' => $incomeType->transaction_type_id,
+                'transaction_categories_name' => 'Penjualan',
+                'is_active' => true,
+            ]
+        );
     }
 }

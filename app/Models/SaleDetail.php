@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class SaleDetail extends Model
@@ -45,8 +44,8 @@ class SaleDetail extends Model
         return $this->hasOne(SaleService::class, 'sales_detail_id', 'sales_detail_id');
     }
 
-    public function saleMovements(): HasMany
+    public function saleMovement(): HasOne
     {
-        return $this->hasMany(SaleMovement::class, 'sales_detail_id', 'sales_detail_id');
+        return $this->hasOne(SaleMovement::class, 'sales_detail_id', 'sales_detail_id');
     }
 }

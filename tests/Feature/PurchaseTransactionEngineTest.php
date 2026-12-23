@@ -443,7 +443,15 @@ class PurchaseTransactionEngineTest extends TestCase
         $this->assertDatabaseCount('account_type', 1);
         $this->assertDatabaseCount('account', 1);
         $this->assertDatabaseCount('account_balance', 1);
-        $this->assertDatabaseCount('transaction_type', 1);
-        $this->assertDatabaseCount('transaction_categories', 1);
+        $this->assertDatabaseCount('transaction_type', 2);
+        $this->assertDatabaseCount('transaction_categories', 2);
+        $this->assertDatabaseHas('transaction_categories', [
+            'transaction_type_id' => TransactionType::query()
+                ->where('transaction_type_code', 'IN')
+                ->value('transaction_type_id'),
+            'transaction_categories_code' => 'SALE',
+            'transaction_categories_name' => 'Penjualan',
+            'is_active' => true,
+        ]);
     }
 }
