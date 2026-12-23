@@ -65,18 +65,33 @@ total_amount = jumlah seluruh subtotal
 - Karyawan dapat memilih akun pembayaran tanpa melihat saldo keuangan keseluruhan.
 - Halaman finance tetap khusus owner.
 
-## Komponen tahap berikutnya
+## Komponen Tahap 5
 
 ```text
 SaleController
 SaleService
+StoreSaleRequest
+UpdateSaleRequest
+Blade sales index/create/show/edit
+```
+
+- `SaleService` membuat, mengganti detail, dan membatalkan draft dalam database transaction.
+- Harga barang dan jasa dibaca ulang dari database; harga dari browser tidak digunakan.
+- Form mendukung barang dan jasa dalam satu draft.
+- Draft belum mengubah stok, movement, transaksi, maupun saldo akun.
+- Owner dan karyawan dapat mengakses modul penjualan.
+
+## Komponen Tahap 6
+
+```text
 SalePostingService
 SaleSubmitted
 PostSubmittedSale
 FinancePostingService
 ```
 
-`PurchasePostingService` menjadi referensi pola locking, atomisitas, dan idempotensi.
+`PurchasePostingService` menjadi referensi pola locking, atomisitas, dan idempotensi
+untuk posting penjualan.
 
 ## Verifikasi Tahap 4
 
@@ -88,3 +103,15 @@ FinancePostingService
 - [x] Unique `sale_movements.sales_detail_id` hilang dan kembali sesuai lifecycle migration.
 - [x] Relasi domain barang, jasa, movement, user, account, dan transaction diuji dengan eager loading.
 - [x] Fixture relasi tidak menghasilkan foreign-key orphan.
+
+## Verifikasi Tahap 5
+
+- [x] Draft barang, jasa, dan kombinasi keduanya dapat dibuat.
+- [x] Total dihitung server menggunakan integer sen.
+- [x] Kesalahan pada salah satu detail me-rollback seluruh draft.
+- [x] Draft dapat diubah secara atomik dan detail lama diganti dengan aman.
+- [x] Draft dapat dibatalkan tanpa menghapus detail riwayat.
+- [x] Penjualan non-draft tidak dapat diubah atau dibatalkan.
+- [x] Draft tidak mengubah stok atau data keuangan.
+- [x] Route, controller, menu, dan Blade tersedia untuk owner dan karyawan.
+- [x] Seluruh 54 test proyek lulus dengan 292 assertion.

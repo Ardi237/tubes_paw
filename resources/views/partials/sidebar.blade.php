@@ -34,7 +34,10 @@
                class="{{ request()->routeIs('inventory.dashboard', 'inventory.stock-card', 'inventory.low-stock') ? 'active' : '' }}">
                 Persediaan
             </a>
-            <span class="menu-disabled">Penjualan</span>
+            <a href="{{ route('sales.index') }}"
+               class="{{ request()->routeIs('sales.*') ? 'active' : '' }}">
+                Penjualan
+            </a>
             <a href="{{ route('finance.index') }}"
                class="{{ request()->routeIs('finance.*') ? 'active' : '' }}">
                 Keuangan
@@ -48,7 +51,10 @@
 
             <div class="menu-label">OPERASIONAL</div>
 
-            <span class="menu-disabled">Penjualan</span>
+            <a href="{{ route('sales.index') }}"
+               class="{{ request()->routeIs('sales.*') ? 'active' : '' }}">
+                Penjualan
+            </a>
             <a href="{{ route('inventory.dashboard') }}"
                class="{{ request()->routeIs('inventory.*') ? 'active' : '' }}">
                 Persediaan dan Laporan

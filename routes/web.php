@@ -7,6 +7,7 @@ use App\Http\Controllers\FinanceOverviewController;
 use App\Http\Controllers\InventoryReportController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\SaleController;
 use App\Http\Controllers\ServiceVariantController;
 use App\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Route;
@@ -87,6 +88,12 @@ Route::middleware('auth')->group(function (): void {
             ->name('purchases.submit');
         Route::post('/purchases/{purchase}/cancel', [PurchaseController::class, 'cancel'])
             ->name('purchases.cancel');
+    });
+    Route::middleware('role:owner,karywan')->group(function (): void {
+        Route::resource('sales', SaleController::class)
+            ->except(['destroy']);
+        Route::post('/sales/{sale}/cancel', [SaleController::class, 'cancel'])
+            ->name('sales.cancel');
     });
     Route::middleware('role:owner,karywan')
         ->prefix('inventory')
