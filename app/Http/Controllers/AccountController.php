@@ -2,79 +2,124 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Account;
 use App\Models\AccountBalance;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AccountController extends Controller
 {
-    public function index()
+    public function index(): JsonResponse
     {
-        $accounts = Account::with('accountType', 'balance')
-                           ->where('is_active', true)
-                           ->get();
+        $accounts = Account::query()
+            ->with(['accountType', 'balance'])
+            ->orderBy('account_name')
+            ->get();
+
         return response()->json($accounts);
     }
 
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
-        $request->validate([
-            'account_type_id' => 'required|exists:account_type,account_type_id',
-            'account_name'    => 'required|unique:account,account_name',
-            'account_number'  => 'required|unique:account,account_number',
-            'user_id'         => 'required',
-            'saldo_awal'      => 'required|numeric'
+        $validated = $request->validate([
+            'account_type_id' => [
+                'required',
+                'integer',
+                Rule::exists('account_type', 'account_type_id')
+                    ->where(fn (Builder $query) => $query->where('is_active', true)),
+            ],
+            'account_name' => ['required', 'string', 'max:100', 'unique:account,account_name'],
+            'account_number' => ['nullable', 'string', 'max:50', 'unique:account,account_number'],
+            'user_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('sys_user', 'user_id')
+                    ->where(fn (Builder $query) => $query->where('is_active', true)),
+            ],
+            'saldo_awal' => ['required', 'numeric', 'decimal:0,2'],
         ]);
 
-        return DB::transaction(function () use ($request) {
-            $account = Account::create([
-                'account_type_id' => $request->account_type_id,
-                'account_name'    => $request->account_name,
-                'account_number'  => $request->account_number,
-                'user_id'         => $request->user_id,
-                'is_active'       => true,
+        $account = DB::transaction(function () use ($validated): Account {
+            $account = Account::query()->create([
+                'account_type_id' => $validated['account_type_id'],
+                'account_name' => $validated['account_name'],
+                'account_number' => $validated['account_number'] ?? null,
+                'user_id' => $validated['user_id'] ?? null,
+                'is_active' => true,
             ]);
 
-            AccountBalance::create([
-                'account_id'      => $account->account_id,
-                'current_balance' => $request->saldo_awal, // <-- diperbaiki
+            AccountBalance::query()->create([
+                'account_id' => $account->account_id,
+                'current_balance' => $validated['saldo_awal'],
             ]);
 
-            return response()->json([
-                'message' => 'Akun dan Saldo berhasil dibuat!',
-                'data'    => $account
-            ], 201);
+            return $account;
         });
+
+        return response()->json([
+            'message' => 'Akun dan saldo awal berhasil dibuat.',
+            'data' => $account->load(['accountType', 'balance']),
+        ], 201);
     }
 
-    public function update(Request $request, string $id)
+    public function show(Account $account): JsonResponse
     {
-        $account = Account::findOrFail($id);
+        return response()->json(
+            $account->load(['accountType', 'balance', 'user'])
+        );
+    }
 
+    public function update(Request $request, Account $account): JsonResponse
+    {
         $validated = $request->validate([
-            'account_type_id' => 'sometimes|exists:account_type,account_type_id',
-            'account_name'    => 'sometimes|unique:account,account_name,' . $account->account_id . ',account_id',
-            'account_number'  => 'sometimes|unique:account,account_number,' . $account->account_id . ',account_id',
-            'user_id'         => 'sometimes',
-            'is_active'       => 'sometimes|boolean',
+            'account_type_id' => [
+                'sometimes',
+                'required',
+                'integer',
+                Rule::exists('account_type', 'account_type_id')
+                    ->where(fn (Builder $query) => $query->where('is_active', true)),
+            ],
+            'account_name' => [
+                'sometimes',
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('account', 'account_name')->ignore($account->account_id, 'account_id'),
+            ],
+            'account_number' => [
+                'sometimes',
+                'nullable',
+                'string',
+                'max:50',
+                Rule::unique('account', 'account_number')->ignore($account->account_id, 'account_id'),
+            ],
+            'user_id' => [
+                'sometimes',
+                'nullable',
+                'integer',
+                Rule::exists('sys_user', 'user_id')
+                    ->where(fn (Builder $query) => $query->where('is_active', true)),
+            ],
+            'is_active' => ['sometimes', 'boolean'],
         ]);
 
         $account->update($validated);
 
         return response()->json([
-            'message' => 'Akun berhasil diupdate',
-            'data'    => $account
+            'message' => 'Akun berhasil diperbarui.',
+            'data' => $account->fresh()->load(['accountType', 'balance']),
         ]);
     }
 
-    public function destroy(string $id)
+    public function destroy(Account $account): JsonResponse
     {
-        $account = Account::findOrFail($id);
         $account->update(['is_active' => false]);
 
         return response()->json([
-            'message' => 'Akun berhasil dinonaktifkan (is_active = false).'
+            'message' => 'Akun berhasil dinonaktifkan.',
         ]);
     }
 }

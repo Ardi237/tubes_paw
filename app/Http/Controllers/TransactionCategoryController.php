@@ -2,79 +2,115 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\TransactionCategory;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use App\Models\TransactionCategory;
 
 class TransactionCategoryController extends Controller
 {
-    // 1. Tampilkan semua kategori yang aktif
-    public function index()
+    public function index(): JsonResponse
     {
-        $categories = TransactionCategory::with('transactionType')
-                        ->where('is_active', true)
-                        ->get();
+        $categories = TransactionCategory::query()
+            ->with('transactionType')
+            ->orderBy('transaction_categories_name')
+            ->get();
+
         return response()->json($categories);
     }
 
-    // 2. Simpan kategori baru (Validasi Unik per jenis transaksi)
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
-        $request->validate([
-            'transaction_type_id' => 'required|exists:transaction_type,transaction_type_id',
-            'category_name'       => [
+        $validated = $request->validate([
+            'transaction_type_id' => [
                 'required',
-                Rule::unique('transaction_category', 'category_name')
-                    ->where('transaction_type_id', $request->transaction_type_id),
+                'integer',
+                Rule::exists('transaction_type', 'transaction_type_id')
+                    ->where(fn (Builder $query) => $query->where('is_active', true)),
+            ],
+            'transaction_categories_code' => [
+                'required',
+                'string',
+                'max:20',
+                'unique:transaction_categories,transaction_categories_code',
+            ],
+            'transaction_categories_name' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('transaction_categories', 'transaction_categories_name')
+                    ->where('transaction_type_id', $request->integer('transaction_type_id')),
             ],
         ]);
 
-        $category = TransactionCategory::create([
-            'transaction_type_id' => $request->transaction_type_id,
-            'category_name'       => $request->category_name,
-            'is_active'           => true,
+        $category = TransactionCategory::query()->create([
+            ...$validated,
+            'is_active' => true,
         ]);
 
         return response()->json([
-            'message' => 'Kategori transaksi berhasil dibuat!',
-            'data'    => $category
+            'message' => 'Kategori transaksi berhasil dibuat.',
+            'data' => $category->load('transactionType'),
         ], 201);
     }
 
-    // 3. Update Kategori (dengan validasi unik & is_active)
-    public function update(Request $request, string $id)
+    public function show(TransactionCategory $transactionCategory): JsonResponse
     {
-        $category = TransactionCategory::findOrFail($id);
+        return response()->json(
+            $transactionCategory->load('transactionType')
+        );
+    }
+
+    public function update(Request $request, TransactionCategory $transactionCategory): JsonResponse
+    {
+        $transactionTypeId = $request->integer(
+            'transaction_type_id',
+            $transactionCategory->transaction_type_id
+        );
 
         $validated = $request->validate([
-            'transaction_type_id' => 'sometimes|exists:transaction_type,transaction_type_id',
-            'category_name'       => [
+            'transaction_type_id' => [
                 'sometimes',
                 'required',
-                Rule::unique('transaction_category', 'category_name')
-                    ->where('transaction_type_id', $request->transaction_type_id ?? $category->transaction_type_id)
-                    ->ignore($category->category_id, 'category_id'),
+                'integer',
+                Rule::exists('transaction_type', 'transaction_type_id')
+                    ->where(fn (Builder $query) => $query->where('is_active', true)),
             ],
-            'is_active'           => 'sometimes|boolean',
+            'transaction_categories_code' => [
+                'sometimes',
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('transaction_categories', 'transaction_categories_code')
+                    ->ignore($transactionCategory->transaction_categories_id, 'transaction_categories_id'),
+            ],
+            'transaction_categories_name' => [
+                'sometimes',
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('transaction_categories', 'transaction_categories_name')
+                    ->where('transaction_type_id', $transactionTypeId)
+                    ->ignore($transactionCategory->transaction_categories_id, 'transaction_categories_id'),
+            ],
+            'is_active' => ['sometimes', 'boolean'],
         ]);
 
-        $category->update($validated);
+        $transactionCategory->update($validated);
 
         return response()->json([
-            'message' => 'Kategori berhasil diupdate',
-            'data'    => $category
+            'message' => 'Kategori transaksi berhasil diperbarui.',
+            'data' => $transactionCategory->fresh()->load('transactionType'),
         ]);
     }
 
-    // 4. Soft Delete (Syarat: Gunakan is_active)
-    public function destroy(string $id)
+    public function destroy(TransactionCategory $transactionCategory): JsonResponse
     {
-        $category = TransactionCategory::findOrFail($id);
-        
-        $category->update(['is_active' => false]);
+        $transactionCategory->update(['is_active' => false]);
 
         return response()->json([
-            'message' => 'Kategori berhasil dinonaktifkan (is_active = false).'
+            'message' => 'Kategori transaksi berhasil dinonaktifkan.',
         ]);
     }
 }
