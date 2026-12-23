@@ -1,29 +1,28 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\ServiceVariantController;
+use App\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
 
-Route::middleware('guest')->group(function () {
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [AuthController::class, 'showLogin'])
+        ->name('login');
 
-    Route::get('/login', [
-        AuthController::class, 'showLogin',
-    ])->name('login');
-
-    Route::post('/login', [
-        AuthController::class, 'login',
-    ])->middleware('throttle:5,1')->name('login.process');
-
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:5,1')
+        ->name('login.process');
 });
 
-Route::middleware('auth')->group(function () {
-
-    Route::post('/logout', [
-        AuthController::class, 'logout',
-    ])->name('logout');
+Route::middleware('auth')->group(function (): void {
+    Route::post('/logout', [AuthController::class, 'logout'])
+        ->name('logout');
 
     Route::get('/dashboard', function () {
         if (auth()->user()->hak_akses === 'owner') {
@@ -37,23 +36,50 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:owner')
         ->prefix('owner')
         ->name('owner.')
-        ->group(function () {
-
+        ->group(function (): void {
             Route::get('/dashboard', function () {
                 return view('dashboard.owner');
             })->name('dashboard');
-
         });
 
     Route::middleware('role:karywan')
         ->prefix('karyawan')
         ->name('karyawan.')
-        ->group(function () {
-
+        ->group(function (): void {
             Route::get('/dashboard', function () {
                 return view('dashboard.karyawan');
             })->name('dashboard');
-
         });
 
+    Route::middleware('role:owner')->group(function (): void {
+        Route::resource('products', ProductController::class)
+            ->except(['show']);
+
+        Route::post('/products/{product}/variants', [ServiceVariantController::class, 'store'])
+            ->name('products.variants.store');
+        Route::put('/products/{product}/variants/{variantId}', [ServiceVariantController::class, 'update'])
+            ->name('products.variants.update');
+        Route::delete('/products/{product}/variants/{variantId}', [ServiceVariantController::class, 'destroy'])
+            ->name('products.variants.destroy');
+
+        Route::resource('suppliers', SupplierController::class)
+            ->except(['show']);
+        Route::post('/suppliers/{supplier}/goods', [SupplierController::class, 'storeGood'])
+            ->name('suppliers.goods.store');
+        Route::delete('/suppliers/{supplier}/goods/{goodsSupplier}', [SupplierController::class, 'destroyGood'])
+            ->name('suppliers.goods.destroy');
+
+        Route::get('/purchases', [PurchaseController::class, 'index'])
+            ->name('purchases.index');
+        Route::get('/purchases/create', [PurchaseController::class, 'create'])
+            ->name('purchases.create');
+        Route::post('/purchases', [PurchaseController::class, 'store'])
+            ->name('purchases.store');
+        Route::get('/purchases/{purchase}', [PurchaseController::class, 'show'])
+            ->name('purchases.show');
+        Route::post('/purchases/{purchase}/submit', [PurchaseController::class, 'submit'])
+            ->name('purchases.submit');
+        Route::post('/purchases/{purchase}/cancel', [PurchaseController::class, 'cancel'])
+            ->name('purchases.cancel');
+    });
 });

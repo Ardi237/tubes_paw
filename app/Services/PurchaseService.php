@@ -1,0 +1,154 @@
+<?php
+
+namespace App\Services;
+
+use App\Events\PurchaseSubmitted;
+use App\Models\GoodsSupplier;
+use App\Models\Purchase;
+use App\Models\PurchaseDetail;
+use App\Models\Supplier;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class PurchaseService
+{
+    public function createDraft(array $data, int $userId): Purchase
+    {
+        return DB::transaction(function () use ($data, $userId) {
+
+            $supplier = Supplier::where('is_active', true)
+                ->findOrFail($data['supplier_id']);
+
+            $purchase = Purchase::create([
+                'supplier_id' => $supplier->supplier_id,
+                'user_id' => $userId,
+                'purchase_number' => 'PO-' .
+                    now()->format('YmdHis') . '-' .
+                    Str::upper(Str::random(4)),
+                'purchase_date' => $data['purchase_date'],
+                'status' => 'draft',
+                'total_amount' => 0,
+                'notes' => $data['notes'] ?? null,
+            ]);
+
+            $total = 0;
+
+            foreach ($data['details'] as $index => $item) {
+
+                $mapping = GoodsSupplier::with([
+                    'good.product',
+                    'supplier',
+                ])
+                    ->where('supplier_id', $supplier->supplier_id)
+                    ->where('is_active', true)
+                    ->findOrFail($item['goods_supplier_id']);
+
+                $good = $mapping->good;
+
+                if (
+                    ! $good ||
+                    ! $good->is_active ||
+                    ! $good->product ||
+                    ! $good->product->is_active
+                ) {
+                    throw ValidationException::withMessages([
+                        "details.$index.goods_supplier_id" =>
+                            'Barang tidak aktif atau tidak tersedia.',
+                    ]);
+                }
+
+                $quantity = (int) $item['quantity'];
+
+                if ($quantity < $mapping->minimum_order_quantity) {
+                    throw ValidationException::withMessages([
+                        "details.$index.quantity" =>
+                            'Jumlah pembelian kurang dari minimum order supplier.',
+                    ]);
+                }
+
+                // Harga boleh diubah saat pembelian.
+                // Jika kosong, gunakan harga yang tersimpan
+                // pada relasi supplier dan barang.
+                $price = isset($item['purchase_price'])
+                    ? (float) $item['purchase_price']
+                    : (float) $mapping->purchase_price;
+
+                $conversion = (int) $mapping->conversion_quantity;
+
+                $subtotal = $quantity * $price;
+
+                PurchaseDetail::create([
+                    'purchase_id' => $purchase->purchase_id,
+                    'goods_id' => $good->goods_id,
+                    'goods_supplier_id' => $mapping->goods_supplier_id,
+                    'quantity' => $quantity,
+                    'conversion_quantity' => $conversion,
+                    'purchase_price' => $price,
+                    'subtotal' => $subtotal,
+                ]);
+
+                $total += $subtotal;
+            }
+
+            $purchase->update([
+                'total_amount' => $total,
+            ]);
+
+            return $purchase->load([
+                'supplier',
+                'user',
+                'details.good.product',
+                'details.goodsSupplier',
+            ]);
+        });
+    }
+
+    public function submit(Purchase $purchase): Purchase
+    {
+        $purchase = DB::transaction(function () use ($purchase) {
+
+            $lockedPurchase = Purchase::where(
+                'purchase_id',
+                $purchase->purchase_id
+            )->lockForUpdate()->firstOrFail();
+
+            if ($lockedPurchase->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'status' => 'Hanya pembelian draft yang dapat diajukan.',
+                ]);
+            }
+
+            $lockedPurchase->update([
+                'status' => 'submitted',
+                'submitted_at' => now(),
+            ]);
+
+            return $lockedPurchase->load([
+                'supplier',
+                'details.good.product',
+            ]);
+        });
+
+        // Event ini menjadi titik integrasi transaction engine.
+        // Event belum otomatis mengubah stok atau saldo.
+        PurchaseSubmitted::dispatch($purchase);
+
+        return $purchase;
+    }
+
+    public function cancel(Purchase $purchase): Purchase
+    {
+        if ($purchase->status !== 'draft') {
+            throw ValidationException::withMessages([
+                'status' => 'Hanya pembelian draft yang dapat dibatalkan.',
+            ]);
+        }
+
+        $purchase->update([
+            'status' => 'cancelled',
+        ]);
+
+        return $purchase;
+    }
+}
