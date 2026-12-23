@@ -14,11 +14,11 @@
         <form method="GET" class="filter-form">
             <div class="form-group">
                 <label for="start_date">Dari tanggal</label>
-                <input id="start_date" type="date" name="start_date" value="{{ $start }}">
+                <input id="start_date" type="date" name="start_date" value="{{ $filters['start_date'] }}">
             </div>
             <div class="form-group">
                 <label for="end_date">Sampai tanggal</label>
-                <input id="end_date" type="date" name="end_date" value="{{ $end }}">
+                <input id="end_date" type="date" name="end_date" value="{{ $filters['end_date'] }}">
             </div>
             <button type="submit" class="btn">Terapkan Filter</button>
         </form>

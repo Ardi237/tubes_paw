@@ -2,22 +2,24 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\ReportFilterRequest;
+use App\Services\Reports\FinanceReportService;
+use App\Services\Reports\SalesReportService;
+use App\Services\Reports\StockReportService;
 use Illuminate\Support\Facades\DB;
 
 class InventoryReportController extends Controller
 {
-    public function dashboard(Request $request)
-    {
-        [$start, $end] = $this->dateRange($request);
+    public function __construct(
+        protected SalesReportService $salesReportService,
+        protected StockReportService $stockReportService,
+        protected FinanceReportService $financeReportService
+    ) {}
 
-        $sales = DB::table('sales_detail')
-            ->join('sales', 'sales.sales_id', '=', 'sales_detail.sales_id')
-            ->where('sales.status', 'posted')
-            ->whereDate('sales.sales_date', '>=', $start)
-            ->whereDate('sales.sales_date', '<=', $end)
-            ->selectRaw('COALESCE(SUM(sales_detail.subtotal), 0) as total_sales')
-            ->first();
+    public function dashboard(ReportFilterRequest $request)
+    {
+        $filters = $request->filters();
+        $sales = $this->salesReportService->summary($filters);
 
         $stock = DB::table('goods')
             ->join('product', 'product.product_id', '=', 'goods.product_id')
@@ -33,29 +35,22 @@ class InventoryReportController extends Controller
             ->whereColumn('goods.stock_quantity', '<=', 'goods.minimum_stock')
             ->count();
 
-        $finance = DB::table('transaction_details')
-            ->join('transactions', 'transactions.transaction_id', '=', 'transaction_details.transaction_id')
-            ->whereDate('transactions.transaction_date', '>=', $start)
-            ->whereDate('transactions.transaction_date', '<=', $end)
-            ->selectRaw('COALESCE(SUM(money_in), 0) as total_money_in, COALESCE(SUM(money_out), 0) as total_money_out')
-            ->first();
+        $finance = $this->financeReportService->summary($filters);
 
         return view('inventory.dashboard', compact(
-            'start', 'end', 'sales', 'stock', 'finance', 'lowStockCount'
+            'filters', 'sales', 'stock', 'finance', 'lowStockCount'
         ));
     }
 
-    public function stockCard()
+    public function stockCard(ReportFilterRequest $request)
     {
-        $movements = DB::table('product_movements')
-            ->join('goods', 'goods.goods_id', '=', 'product_movements.goods_id')
-            ->leftJoin('product', 'product.product_id', '=', 'goods.product_id')
-            ->select('product_movements.*', 'product.product_name')
-            ->orderByDesc('product_movements.created_at')
-            ->orderByDesc('product_movements.product_movement_id')
-            ->paginate(10);
+        $filters = $request->filters();
+        $movements = $this->stockReportService
+            ->query($filters)
+            ->paginate(10)
+            ->withQueryString();
 
-        return view('inventory.stock-card', compact('movements'));
+        return view('inventory.stock-card', compact('movements', 'filters'));
     }
 
     public function lowStock()
@@ -72,55 +67,60 @@ class InventoryReportController extends Controller
         return view('inventory.low-stock', compact('goods'));
     }
 
-    public function salesReport(Request $request)
+    public function salesReport(ReportFilterRequest $request)
     {
-        [$start, $end] = $this->dateRange($request);
+        $filters = $request->filters();
+        $reports = $this->salesReportService->query($filters)->paginate(10)->withQueryString();
+        $summary = $this->salesReportService->summary($filters);
 
-        $reports = $this->salesQuery($start, $end)->paginate(10)->withQueryString();
-
-        return view('inventory.sales-report', compact('reports', 'start', 'end'));
+        return view('inventory.sales-report', compact('reports', 'summary', 'filters'));
     }
 
-    public function exportSales(Request $request)
+    public function exportSales(ReportFilterRequest $request)
     {
-        [$start, $end] = $this->dateRange($request);
+        $filters = $request->filters();
 
-        return response()->streamDownload(function () use ($start, $end) {
+        return response()->streamDownload(function () use ($filters) {
             $file = fopen('php://output', 'w');
-            fputcsv($file, ['Nomor Penjualan', 'Tanggal', 'Jumlah Item', 'Total Penjualan']);
+            fputcsv($file, ['Nomor Penjualan', 'Tanggal', 'Petugas', 'Jumlah Item', 'Total Penjualan']);
 
-            foreach ($this->salesQuery($start, $end)->cursor() as $row) {
-                fputcsv($file, [$row->sales_number, $row->sales_date, $row->total_items, $row->total_sales]);
+            foreach ($this->salesReportService->query($filters)->cursor() as $row) {
+                fputcsv($file, [
+                    $row->sales_number,
+                    $row->sales_date,
+                    $row->username,
+                    $row->total_items,
+                    number_format((float) $row->total_amount, 2, '.', ''),
+                ]);
             }
 
             fclose($file);
-        }, "laporan-penjualan-$start-sd-$end.csv", ['Content-Type' => 'text/csv']);
+        }, "laporan-penjualan-{$filters['start_date']}-sd-{$filters['end_date']}.csv", ['Content-Type' => 'text/csv']);
     }
 
-    private function dateRange(Request $request): array
+    public function exportStock(ReportFilterRequest $request)
     {
-        $validated = $request->validate([
-            'start_date' => ['nullable', 'date'],
-            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
-        ]);
+        $filters = $request->filters();
 
-        return [
-            $validated['start_date'] ?? now()->startOfMonth()->toDateString(),
-            $validated['end_date'] ?? now()->toDateString(),
-        ];
-    }
+        return response()->streamDownload(function () use ($filters) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, ['Waktu', 'Kode', 'Barang', 'Sumber', 'Referensi', 'Stok Sebelum', 'Masuk', 'Keluar', 'Stok Sesudah']);
 
-    private function salesQuery(string $start, string $end)
-    {
-        return DB::table('sales')
-            ->leftJoin('sales_detail', 'sales_detail.sales_id', '=', 'sales.sales_id')
-            ->where('sales.status', 'posted')
-            ->whereDate('sales.sales_date', '>=', $start)
-            ->whereDate('sales.sales_date', '<=', $end)
-            ->select('sales.sales_id', 'sales.sales_number', 'sales.sales_date')
-            ->selectRaw('COALESCE(SUM(sales_detail.quantity), 0) as total_items')
-            ->selectRaw('COALESCE(SUM(sales_detail.subtotal), 0) as total_sales')
-            ->groupBy('sales.sales_id', 'sales.sales_number', 'sales.sales_date')
-            ->orderByDesc('sales.sales_date');
+            foreach ($this->stockReportService->query($filters)->cursor() as $row) {
+                fputcsv($file, [
+                    $row->created_at,
+                    $row->product_code,
+                    $row->product_name,
+                    $row->source_type,
+                    $row->sales_number ?? $row->purchase_number ?? '-',
+                    $row->stock_before,
+                    $row->stock_in,
+                    $row->stock_out,
+                    $row->stock_after,
+                ]);
+            }
+
+            fclose($file);
+        }, "kartu-stok-{$filters['start_date']}-sd-{$filters['end_date']}.csv", ['Content-Type' => 'text/csv']);
     }
 }

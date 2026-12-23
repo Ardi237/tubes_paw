@@ -58,6 +58,8 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('role:owner')->group(function (): void {
         Route::get('/finance', [FinanceOverviewController::class, 'index'])
             ->name('finance.index');
+        Route::get('/finance/export', [FinanceOverviewController::class, 'export'])
+            ->name('finance.export');
 
         Route::resource('products', ProductController::class)
             ->except(['show']);
@@ -107,6 +109,8 @@ Route::middleware('auth')->group(function (): void {
                 ->name('dashboard');
             Route::get('/stock-card', [InventoryReportController::class, 'stockCard'])
                 ->name('stock-card');
+            Route::get('/stock-card/export', [InventoryReportController::class, 'exportStock'])
+                ->name('stock-export');
             Route::get('/low-stock', [InventoryReportController::class, 'lowStock'])
                 ->name('low-stock');
             Route::get('/sales-report', [InventoryReportController::class, 'salesReport'])

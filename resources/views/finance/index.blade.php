@@ -10,6 +10,58 @@
         </div>
     </div>
 
+    <div class="card">
+        <form method="GET" class="filter-form">
+            <div class="form-group">
+                <label for="start_date">Dari tanggal</label>
+                <input id="start_date" type="date" name="start_date" value="{{ $filters['start_date'] }}">
+            </div>
+            <div class="form-group">
+                <label for="end_date">Sampai tanggal</label>
+                <input id="end_date" type="date" name="end_date" value="{{ $filters['end_date'] }}">
+            </div>
+            <div class="form-group">
+                <label for="search">Pencarian</label>
+                <input id="search" type="search" name="search" value="{{ $filters['search'] }}" placeholder="Nomor, akun, kategori">
+            </div>
+            <div class="form-group">
+                <label for="transaction_type_id">Tipe</label>
+                <select id="transaction_type_id" name="transaction_type_id">
+                    <option value="">Semua tipe</option>
+                    @foreach($transactionTypes as $type)
+                        <option value="{{ $type->transaction_type_id }}" @selected($filters['transaction_type_id'] === $type->transaction_type_id)>
+                            {{ $type->transaction_type_name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="transaction_categories_id">Kategori</label>
+                <select id="transaction_categories_id" name="transaction_categories_id">
+                    <option value="">Semua kategori</option>
+                    @foreach($categories as $category)
+                        <option value="{{ $category->transaction_categories_id }}" @selected($filters['transaction_categories_id'] === $category->transaction_categories_id)>
+                            {{ $category->transaction_categories_name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="account_id">Akun</label>
+                <select id="account_id" name="account_id">
+                    <option value="">Semua akun</option>
+                    @foreach($accounts as $account)
+                        <option value="{{ $account->account_id }}" @selected($filters['account_id'] === $account->account_id)>
+                            {{ $account->account_name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <button type="submit" class="btn">Tampilkan</button>
+            <a class="btn btn-secondary" href="{{ route('finance.export', array_filter($filters)) }}">Ekspor CSV</a>
+        </form>
+    </div>
+
     <div class="stats-grid">
         <div class="card">
             <p>Saldo Akun Aktif</p>
@@ -19,11 +71,18 @@
         </div>
         <div class="card">
             <p>Total Uang Masuk</p>
-            <div class="metric-value text-success">Rp {{ number_format((float) $totalMoneyIn, 0, ',', '.') }}</div>
+            <div class="metric-value text-success">Rp {{ number_format((float) $summary->total_money_in, 0, ',', '.') }}</div>
         </div>
         <div class="card">
             <p>Total Uang Keluar</p>
-            <div class="metric-value text-danger">Rp {{ number_format((float) $totalMoneyOut, 0, ',', '.') }}</div>
+            <div class="metric-value text-danger">Rp {{ number_format((float) $summary->total_money_out, 0, ',', '.') }}</div>
+        </div>
+        <div class="card">
+            <p>Arus Kas Bersih</p>
+            @php($netCash = (float) $summary->total_money_in - (float) $summary->total_money_out)
+            <div class="metric-value {{ $netCash < 0 ? 'text-danger' : 'text-success' }}">
+                Rp {{ number_format($netCash, 0, ',', '.') }}
+            </div>
         </div>
     </div>
 
@@ -84,21 +143,23 @@
                     @forelse($transactions as $transaction)
                         <tr id="transaction-{{ $transaction->transaction_id }}">
                             <td>{{ $transaction->transaction_number }}</td>
-                            <td>{{ $transaction->transaction_date->format('d-m-Y H:i') }}</td>
-                            <td>{{ $transaction->transactionCategory->transaction_categories_name }}</td>
+                            <td>{{ \Illuminate\Support\Carbon::parse($transaction->transaction_date)->format('d-m-Y H:i') }}</td>
+                            <td>{{ $transaction->transaction_categories_name }}</td>
                             <td>
                                 {{ $transaction->description ?? '-' }}
-                                @if($transaction->purchase)
+                                @if($transaction->purchase_number)
                                     <small class="table-note">
-                                        Supplier: {{ $transaction->purchase->supplier->supplier_name }}
+                                        {{ $transaction->purchase_number }} — {{ $transaction->supplier_name }}
                                     </small>
+                                @elseif($transaction->sales_number)
+                                    <small class="table-note">{{ $transaction->sales_number }}</small>
                                 @endif
                             </td>
                             <td class="text-success">
-                                Rp {{ number_format((float) $transaction->details->sum('money_in'), 0, ',', '.') }}
+                                Rp {{ number_format((float) $transaction->total_money_in, 0, ',', '.') }}
                             </td>
                             <td class="text-danger">
-                                Rp {{ number_format((float) $transaction->details->sum('money_out'), 0, ',', '.') }}
+                                Rp {{ number_format((float) $transaction->total_money_out, 0, ',', '.') }}
                             </td>
                         </tr>
                     @empty
