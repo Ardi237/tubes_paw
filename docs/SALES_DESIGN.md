@@ -77,3 +77,14 @@ FinancePostingService
 ```
 
 `PurchasePostingService` menjadi referensi pola locking, atomisitas, dan idempotensi.
+
+## Verifikasi Tahap 4
+
+- [x] Migration berjalan pada SQLite dan MySQL.
+- [x] Dua migration sales dapat di-rollback pada database SQLite sementara.
+- [x] Dua migration sales dapat dipasang kembali setelah rollback.
+- [x] `transaction_id` kembali wajib setelah rollback dan nullable setelah re-apply.
+- [x] `sales_goods.unit_cost` kembali wajib setelah rollback dan nullable setelah re-apply.
+- [x] Unique `sale_movements.sales_detail_id` hilang dan kembali sesuai lifecycle migration.
+- [x] Relasi domain barang, jasa, movement, user, account, dan transaction diuji dengan eager loading.
+- [x] Fixture relasi tidak menghasilkan foreign-key orphan.
