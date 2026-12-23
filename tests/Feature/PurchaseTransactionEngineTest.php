@@ -12,6 +12,7 @@ use App\Models\Supplier;
 use App\Models\SysUser;
 use App\Models\TransactionCategory;
 use App\Models\TransactionType;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -215,5 +216,26 @@ class PurchaseTransactionEngineTest extends TestCase
             'account_id' => $account->account_id,
             'current_balance' => 40000,
         ]);
+    }
+
+    public function test_default_finance_seed_is_idempotent_and_preserves_existing_data(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $owner = SysUser::query()->where('username', 'owner')->firstOrFail();
+        $originalPassword = $owner->password;
+        $cashType = AccountType::query()->where('account_type_code', 'CASH')->firstOrFail();
+        $cashType->update(['is_active' => false]);
+
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertSame($originalPassword, $owner->fresh()->password);
+        $this->assertFalse($cashType->fresh()->is_active);
+        $this->assertDatabaseCount('sys_user', 1);
+        $this->assertDatabaseCount('account_type', 1);
+        $this->assertDatabaseCount('account', 1);
+        $this->assertDatabaseCount('account_balance', 1);
+        $this->assertDatabaseCount('transaction_type', 1);
+        $this->assertDatabaseCount('transaction_categories', 1);
     }
 }

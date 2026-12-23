@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        $owner = SysUser::query()->updateOrCreate(
+        $owner = SysUser::query()->firstOrCreate(
             ['username' => 'owner'],
             [
                 'no_telepon' => '080000000000',
@@ -28,7 +28,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        $cashType = AccountType::query()->updateOrCreate(
+        $cashType = AccountType::query()->firstOrCreate(
             ['account_type_code' => 'CASH'],
             [
                 'account_type_name' => 'Kas',
@@ -36,7 +36,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        $cashAccount = Account::query()->updateOrCreate(
+        $cashAccount = Account::query()->firstOrCreate(
             ['account_name' => 'Kas Utama'],
             [
                 'account_type_id' => $cashType->account_type_id,
@@ -51,7 +51,7 @@ class DatabaseSeeder extends Seeder
             ['current_balance' => 0]
         );
 
-        $expenseType = TransactionType::query()->updateOrCreate(
+        $expenseType = TransactionType::query()->firstOrCreate(
             ['transaction_type_code' => 'OUT'],
             [
                 'transaction_type_name' => 'Pengeluaran',
@@ -59,7 +59,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        TransactionCategory::query()->updateOrCreate(
+        TransactionCategory::query()->firstOrCreate(
             ['transaction_categories_code' => 'PURCHASE'],
             [
                 'transaction_type_id' => $expenseType->transaction_type_id,
