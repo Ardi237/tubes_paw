@@ -194,6 +194,98 @@ class PurchaseTransactionEngineTest extends TestCase
         ]);
     }
 
+    public function test_failure_after_stock_movements_rolls_back_every_table(): void
+    {
+        $owner = $this->owner();
+        $account = $this->paymentAccount($owner);
+        $purchase = $this->purchase($owner);
+        $detail = $purchase->details->first();
+
+        AccountBalance::query()
+            ->where('account_id', $account->account_id)
+            ->delete();
+
+        $this->post(route('purchases.submit', $purchase), [
+            'payment_account_id' => $account->account_id,
+        ])->assertSessionHasErrors('details.0.account_id');
+
+        $this->assertDatabaseHas('purchases', [
+            'purchase_id' => $purchase->purchase_id,
+            'status' => 'draft',
+            'payment_account_id' => null,
+            'transaction_id' => null,
+        ]);
+        $this->assertDatabaseHas('goods', [
+            'goods_id' => $detail->goods_id,
+            'stock_quantity' => 10,
+            'average_cost' => 4000,
+        ]);
+        $this->assertDatabaseCount('product_movements', 0);
+        $this->assertDatabaseCount('purchase_movements', 0);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->assertDatabaseCount('transaction_details', 0);
+    }
+
+    public function test_failure_on_second_item_rolls_back_first_item_movement(): void
+    {
+        $owner = $this->owner();
+        $account = $this->paymentAccount($owner);
+        $purchase = $this->purchase($owner);
+        $firstDetail = $purchase->details->first();
+
+        $secondProduct = Product::query()->create([
+            'product_code' => 'BRG-ENGINE-2',
+            'product_name' => 'Tinta Engine',
+            'selling_price' => 25000,
+            'product_type' => 'goods',
+            'is_active' => true,
+        ]);
+        $secondGood = $secondProduct->goods()->create([
+            'stock_quantity' => 5,
+            'average_cost' => 8000,
+            'minimum_stock' => 2,
+            'is_active' => true,
+        ]);
+        $secondDetail = $purchase->details()->create([
+            'goods_id' => $secondGood->goods_id,
+            'quantity' => 1,
+            'conversion_quantity' => 1,
+            'purchase_price' => 10000,
+            'subtotal' => 10000,
+        ]);
+        $purchase->update(['total_amount' => 70000]);
+        $secondProduct->update(['is_active' => false]);
+
+        $this->post(route('purchases.submit', $purchase), [
+            'payment_account_id' => $account->account_id,
+        ])->assertSessionHasErrors('details.1.goods_id');
+
+        $this->assertDatabaseHas('purchases', [
+            'purchase_id' => $purchase->purchase_id,
+            'status' => 'draft',
+            'payment_account_id' => null,
+            'transaction_id' => null,
+        ]);
+        $this->assertDatabaseHas('goods', [
+            'goods_id' => $firstDetail->goods_id,
+            'stock_quantity' => 10,
+            'average_cost' => 4000,
+        ]);
+        $this->assertDatabaseHas('goods', [
+            'goods_id' => $secondDetail->goods_id,
+            'stock_quantity' => 5,
+            'average_cost' => 8000,
+        ]);
+        $this->assertDatabaseCount('product_movements', 0);
+        $this->assertDatabaseCount('purchase_movements', 0);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->assertDatabaseCount('transaction_details', 0);
+        $this->assertDatabaseHas('account_balance', [
+            'account_id' => $account->account_id,
+            'current_balance' => 100000,
+        ]);
+    }
+
     public function test_posted_purchase_cannot_be_posted_twice(): void
     {
         $owner = $this->owner();
