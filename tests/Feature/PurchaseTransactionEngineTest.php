@@ -1,0 +1,219 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Account;
+use App\Models\AccountBalance;
+use App\Models\AccountType;
+use App\Models\GoodsSupplier;
+use App\Models\Product;
+use App\Models\Purchase;
+use App\Models\Supplier;
+use App\Models\SysUser;
+use App\Models\TransactionCategory;
+use App\Models\TransactionType;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PurchaseTransactionEngineTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function owner(): SysUser
+    {
+        return SysUser::query()->create([
+            'username' => 'owner-engine',
+            'no_telepon' => '080000000004',
+            'email' => 'owner-engine@example.com',
+            'password' => 'password',
+            'hak_akses' => 'owner',
+            'is_active' => true,
+        ]);
+    }
+
+    private function paymentAccount(SysUser $owner, bool $withPurchaseCategory = true): Account
+    {
+        $accountType = AccountType::query()->create([
+            'account_type_code' => 'CASH',
+            'account_type_name' => 'Kas',
+            'is_active' => true,
+        ]);
+        $account = Account::query()->create([
+            'account_type_id' => $accountType->account_type_id,
+            'account_name' => 'Kas Utama',
+            'account_number' => 'CASH-001',
+            'user_id' => $owner->user_id,
+            'is_active' => true,
+        ]);
+        AccountBalance::query()->create([
+            'account_id' => $account->account_id,
+            'current_balance' => 100000,
+        ]);
+
+        $type = TransactionType::query()->create([
+            'transaction_type_code' => 'OUT',
+            'transaction_type_name' => 'Pengeluaran',
+            'is_active' => true,
+        ]);
+
+        if ($withPurchaseCategory) {
+            TransactionCategory::query()->create([
+                'transaction_type_id' => $type->transaction_type_id,
+                'transaction_categories_code' => 'PURCHASE',
+                'transaction_categories_name' => 'Pembelian Barang',
+                'is_active' => true,
+            ]);
+        }
+
+        return $account;
+    }
+
+    private function purchase(SysUser $owner): Purchase
+    {
+        $product = Product::query()->create([
+            'product_code' => 'BRG-ENGINE',
+            'product_name' => 'Kertas Engine',
+            'selling_price' => 50000,
+            'product_type' => 'goods',
+            'is_active' => true,
+        ]);
+        $good = $product->goods()->create([
+            'stock_quantity' => 10,
+            'average_cost' => 4000,
+            'minimum_stock' => 5,
+            'is_active' => true,
+        ]);
+        $supplier = Supplier::query()->create([
+            'supplier_code' => 'SUP-ENGINE',
+            'supplier_name' => 'Supplier Engine',
+            'is_active' => true,
+        ]);
+        $mapping = GoodsSupplier::query()->create([
+            'goods_id' => $good->goods_id,
+            'supplier_id' => $supplier->supplier_id,
+            'conversion_quantity' => 5,
+            'purchase_price' => 30000,
+            'minimum_order_quantity' => 1,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($owner)
+            ->post(route('purchases.store'), [
+                'supplier_id' => $supplier->supplier_id,
+                'purchase_date' => '2026-12-16 10:00:00',
+                'details' => [[
+                    'goods_supplier_id' => $mapping->goods_supplier_id,
+                    'quantity' => 2,
+                    'purchase_price' => 30000,
+                ]],
+            ])
+            ->assertRedirect();
+
+        return Purchase::query()->with('details')->firstOrFail();
+    }
+
+    public function test_submitting_purchase_posts_stock_movements_finance_and_status(): void
+    {
+        $owner = $this->owner();
+        $account = $this->paymentAccount($owner);
+        $purchase = $this->purchase($owner);
+        $detail = $purchase->details->first();
+
+        $this->post(route('purchases.submit', $purchase), [
+            'payment_account_id' => $account->account_id,
+        ])->assertRedirectToRoute('purchases.show', $purchase);
+
+        $purchase->refresh();
+
+        $this->assertSame('posted', $purchase->status);
+        $this->assertNotNull($purchase->submitted_at);
+        $this->assertNotNull($purchase->posted_at);
+        $this->assertNotNull($purchase->transaction_id);
+        $this->assertSame($account->account_id, $purchase->payment_account_id);
+
+        $this->assertDatabaseHas('goods', [
+            'goods_id' => $detail->goods_id,
+            'stock_quantity' => 20,
+            'average_cost' => 5000,
+        ]);
+        $this->assertDatabaseHas('product_movements', [
+            'goods_id' => $detail->goods_id,
+            'source_type' => 'PURCHASE',
+            'stock_before' => 10,
+            'stock_in' => 10,
+            'stock_out' => 0,
+            'stock_after' => 20,
+        ]);
+        $this->assertDatabaseHas('purchase_movements', [
+            'purchase_detail_id' => $detail->purchase_detail_id,
+        ]);
+        $this->assertDatabaseHas('transaction_details', [
+            'transaction_id' => $purchase->transaction_id,
+            'account_id' => $account->account_id,
+            'balance_before' => 100000,
+            'money_in' => 0,
+            'money_out' => 60000,
+            'balance_after' => 40000,
+        ]);
+        $this->assertDatabaseHas('account_balance', [
+            'account_id' => $account->account_id,
+            'current_balance' => 40000,
+        ]);
+    }
+
+    public function test_finance_failure_rolls_back_submitted_status_and_stock_changes(): void
+    {
+        $owner = $this->owner();
+        $account = $this->paymentAccount($owner, withPurchaseCategory: false);
+        $purchase = $this->purchase($owner);
+        $detail = $purchase->details->first();
+
+        $this->post(route('purchases.submit', $purchase), [
+            'payment_account_id' => $account->account_id,
+        ])->assertSessionHasErrors('finance');
+
+        $this->assertDatabaseHas('purchases', [
+            'purchase_id' => $purchase->purchase_id,
+            'status' => 'draft',
+            'payment_account_id' => null,
+            'transaction_id' => null,
+        ]);
+        $this->assertDatabaseHas('goods', [
+            'goods_id' => $detail->goods_id,
+            'stock_quantity' => 10,
+            'average_cost' => 4000,
+        ]);
+        $this->assertDatabaseCount('product_movements', 0);
+        $this->assertDatabaseCount('purchase_movements', 0);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->assertDatabaseCount('transaction_details', 0);
+        $this->assertDatabaseHas('account_balance', [
+            'account_id' => $account->account_id,
+            'current_balance' => 100000,
+        ]);
+    }
+
+    public function test_posted_purchase_cannot_be_posted_twice(): void
+    {
+        $owner = $this->owner();
+        $account = $this->paymentAccount($owner);
+        $purchase = $this->purchase($owner);
+
+        $this->post(route('purchases.submit', $purchase), [
+            'payment_account_id' => $account->account_id,
+        ])->assertRedirect();
+
+        $this->post(route('purchases.submit', $purchase), [
+            'payment_account_id' => $account->account_id,
+        ])->assertSessionHasErrors('status');
+
+        $this->assertDatabaseCount('transactions', 1);
+        $this->assertDatabaseCount('transaction_details', 1);
+        $this->assertDatabaseCount('product_movements', 1);
+        $this->assertDatabaseCount('purchase_movements', 1);
+        $this->assertDatabaseHas('account_balance', [
+            'account_id' => $account->account_id,
+            'current_balance' => 40000,
+        ]);
+    }
+}

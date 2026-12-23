@@ -23,7 +23,6 @@ class ProductMovement extends Model
         'stock_after',
     ];
 
-
     public function good(): BelongsTo
     {
         return $this->belongsTo(Good::class, 'goods_id', 'goods_id');
@@ -32,5 +31,10 @@ class ProductMovement extends Model
     public function saleMovement(): HasOne
     {
         return $this->hasOne(SaleMovement::class, 'product_movement_id', 'product_movement_id');
+    }
+
+    public function purchaseMovement(): HasOne
+    {
+        return $this->hasOne(PurchaseMovement::class, 'product_movement_id', 'product_movement_id');
     }
 }

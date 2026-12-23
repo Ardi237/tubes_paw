@@ -108,10 +108,9 @@ class PurchaseService
         });
     }
 
-    public function submit(Purchase $purchase): Purchase
+    public function submit(Purchase $purchase, int $paymentAccountId): Purchase
     {
-        $purchase = DB::transaction(function () use ($purchase) {
-
+        return DB::transaction(function () use ($purchase, $paymentAccountId): Purchase {
             $lockedPurchase = Purchase::where(
                 'purchase_id',
                 $purchase->purchase_id
@@ -125,20 +124,26 @@ class PurchaseService
 
             $lockedPurchase->update([
                 'status' => 'submitted',
+                'payment_account_id' => $paymentAccountId,
                 'submitted_at' => now(),
             ]);
 
-            return $lockedPurchase->load([
+            $submittedPurchase = $lockedPurchase->load([
                 'supplier',
                 'details.good.product',
             ]);
+
+            PurchaseSubmitted::dispatch($submittedPurchase);
+
+            return $lockedPurchase->fresh([
+                'supplier',
+                'user',
+                'paymentAccount.balance',
+                'transaction.details.account',
+                'details.good.product',
+                'details.purchaseMovement.productMovement',
+            ]);
         });
-
-        // Event ini menjadi titik integrasi transaction engine.
-        // Event belum otomatis mengubah stok atau saldo.
-        PurchaseSubmitted::dispatch($purchase);
-
-        return $purchase;
     }
 
     public function cancel(Purchase $purchase): Purchase

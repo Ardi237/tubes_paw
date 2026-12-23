@@ -29,6 +29,20 @@
         {{ ucfirst($purchase->status) }}
     </p>
 
+    @if($purchase->paymentAccount)
+        <p>
+            <strong>Akun Pembayaran:</strong>
+            {{ $purchase->paymentAccount->account_name }}
+        </p>
+    @endif
+
+    @if($purchase->transaction)
+        <p>
+            <strong>Nomor Transaksi:</strong>
+            {{ $purchase->transaction->transaction_number }}
+        </p>
+    @endif
+
     <p>
         <strong>Catatan:</strong>
         {{ $purchase->notes ?? '-' }}
@@ -98,9 +112,28 @@
 
             @csrf
 
+            <label for="payment_account_id">Bayar dari akun</label>
+            <select id="payment_account_id" name="payment_account_id" required>
+                <option value="">Pilih akun pembayaran</option>
+                @foreach($paymentAccounts as $account)
+                    <option value="{{ $account->account_id }}" @selected(old('payment_account_id') == $account->account_id)>
+                        {{ $account->account_name }}
+                        — Saldo Rp {{ number_format((float) $account->balance->current_balance, 0, ',', '.') }}
+                    </option>
+                @endforeach
+            </select>
+
+            @if($paymentAccounts->isEmpty())
+                <p class="text-danger">
+                    Belum ada akun pembayaran aktif yang memiliki saldo.
+                </p>
+            @endif
+
             <button class="btn"
+                    type="submit"
+                    @disabled($paymentAccounts->isEmpty())
                     onclick="return confirm('Ajukan pembelian ini?')">
-                Ajukan Pembelian
+                Ajukan dan Posting Pembelian
             </button>
 
         </form>
@@ -121,14 +154,13 @@
     @elseif($purchase->status === 'submitted')
 
         <p>
-            Pembelian sudah diajukan dan menunggu proses posting
-            dari transaction engine.
+            Pembelian sedang diproses oleh transaction engine.
         </p>
 
     @elseif($purchase->status === 'posted')
 
         <p>
-            Pembelian sudah diposting ke transaksi keuangan dan stok.
+            Pembelian sudah diposting ke stok dan transaksi keuangan.
         </p>
 
     @elseif($purchase->status === 'cancelled')

@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Account;
 use App\Models\GoodsSupplier;
 use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Services\PurchaseService;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class PurchaseController extends Controller
 {
@@ -83,21 +86,42 @@ class PurchaseController extends Controller
         $purchase->load([
             'supplier',
             'user',
+            'paymentAccount.balance',
             'transaction',
             'details.good.product',
             'details.goodsSupplier',
+            'details.purchaseMovement.productMovement',
         ]);
 
-        return view('purchases.show', compact('purchase'));
+        $paymentAccounts = Account::query()
+            ->with('balance')
+            ->where('is_active', true)
+            ->whereHas('balance')
+            ->orderBy('account_name')
+            ->get();
+
+        return view('purchases.show', compact('purchase', 'paymentAccounts'));
     }
 
-    public function submit(Purchase $purchase)
+    public function submit(Request $request, Purchase $purchase)
     {
-        $this->purchaseService->submit($purchase);
+        $validated = $request->validate([
+            'payment_account_id' => [
+                'required',
+                'integer',
+                Rule::exists('account', 'account_id')
+                    ->where(fn (Builder $query) => $query->where('is_active', true)),
+            ],
+        ]);
+
+        $this->purchaseService->submit(
+            $purchase,
+            (int) $validated['payment_account_id']
+        );
 
         return redirect()
             ->route('purchases.show', $purchase->purchase_id)
-            ->with('success', 'Pembelian berhasil diajukan.');
+            ->with('success', 'Pembelian berhasil diajukan dan diposting.');
     }
 
     public function cancel(Purchase $purchase)

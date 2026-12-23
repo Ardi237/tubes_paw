@@ -47,4 +47,9 @@ class Transaction extends Model
     {
         return $this->hasOne(Sale::class, 'transaction_id', 'transaction_id');
     }
+
+    public function purchase(): HasOne
+    {
+        return $this->hasOne(Purchase::class, 'transaction_id', 'transaction_id');
+    }
 }

@@ -15,6 +15,7 @@ class Purchase extends Model
     protected $fillable = [
         'supplier_id',
         'user_id',
+        'payment_account_id',
         'transaction_id',
         'purchase_number',
         'purchase_date',
@@ -59,6 +60,15 @@ class Purchase extends Model
             Transaction::class,
             'transaction_id',
             'transaction_id'
+        );
+    }
+
+    public function paymentAccount(): BelongsTo
+    {
+        return $this->belongsTo(
+            Account::class,
+            'payment_account_id',
+            'account_id'
         );
     }
 
