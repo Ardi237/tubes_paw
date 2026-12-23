@@ -35,7 +35,10 @@
                 Persediaan
             </a>
             <span class="menu-disabled">Penjualan</span>
-            <span class="menu-disabled">Keuangan</span>
+            <a href="{{ route('finance.index') }}"
+               class="{{ request()->routeIs('finance.*') ? 'active' : '' }}">
+                Keuangan
+            </a>
             <a href="{{ route('inventory.sales-report') }}"
                class="{{ request()->routeIs('inventory.sales-report', 'inventory.sales-export') ? 'active' : '' }}">
                 Laporan

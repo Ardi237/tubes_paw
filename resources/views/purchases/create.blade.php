@@ -174,14 +174,18 @@
 
             const selectedOption = select.selectedOptions[0];
 
-            const defaultPrice =
-                selectedOption ? Number(selectedOption.dataset.price) : 0;
+            const defaultPrice = selectedOption?.value
+                ? Number(selectedOption.dataset.price || 0)
+                : 0;
+
+            const enteredPrice = Number(priceInput.value);
 
             const price = priceInput.value === ''
                 ? defaultPrice
-                : Number(priceInput.value);
+                : (Number.isFinite(enteredPrice) ? enteredPrice : 0);
 
-            const subtotal = quantity * price;
+            const rawSubtotal = quantity * price;
+            const subtotal = Number.isFinite(rawSubtotal) ? rawSubtotal : 0;
 
             row.querySelector('.subtotal').textContent =
                 'Rp ' + subtotal.toLocaleString('id-ID');

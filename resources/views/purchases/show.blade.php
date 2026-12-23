@@ -39,7 +39,10 @@
     @if($purchase->transaction)
         <p>
             <strong>Nomor Transaksi:</strong>
-            {{ $purchase->transaction->transaction_number }}
+            <a class="text-link"
+               href="{{ route('finance.index') }}#transaction-{{ $purchase->transaction_id }}">
+                {{ $purchase->transaction->transaction_number }}
+            </a>
         </p>
     @endif
 

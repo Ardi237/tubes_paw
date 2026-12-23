@@ -2,6 +2,8 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FinanceOverviewController;
 use App\Http\Controllers\InventoryReportController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseController;
@@ -39,9 +41,8 @@ Route::middleware('auth')->group(function (): void {
         ->prefix('owner')
         ->name('owner.')
         ->group(function (): void {
-            Route::get('/dashboard', function () {
-                return view('dashboard.owner');
-            })->name('dashboard');
+            Route::get('/dashboard', [DashboardController::class, 'owner'])
+                ->name('dashboard');
         });
 
     Route::middleware('role:karywan')
@@ -54,6 +55,9 @@ Route::middleware('auth')->group(function (): void {
         });
 
     Route::middleware('role:owner')->group(function (): void {
+        Route::get('/finance', [FinanceOverviewController::class, 'index'])
+            ->name('finance.index');
+
         Route::resource('products', ProductController::class)
             ->except(['show']);
 
