@@ -70,8 +70,11 @@ class PurchaseTransactionEngineTest extends TestCase
         return $account;
     }
 
-    private function purchase(SysUser $owner): Purchase
-    {
+    private function purchase(
+        SysUser $owner,
+        int|float|string $purchasePrice = 30000,
+        int $quantity = 2
+    ): Purchase {
         $product = Product::query()->create([
             'product_code' => 'BRG-ENGINE',
             'product_name' => 'Kertas Engine',
@@ -94,7 +97,7 @@ class PurchaseTransactionEngineTest extends TestCase
             'goods_id' => $good->goods_id,
             'supplier_id' => $supplier->supplier_id,
             'conversion_quantity' => 5,
-            'purchase_price' => 30000,
+            'purchase_price' => $purchasePrice,
             'minimum_order_quantity' => 1,
             'is_active' => true,
         ]);
@@ -105,8 +108,8 @@ class PurchaseTransactionEngineTest extends TestCase
                 'purchase_date' => '2026-12-16 10:00:00',
                 'details' => [[
                     'goods_supplier_id' => $mapping->goods_supplier_id,
-                    'quantity' => 2,
-                    'purchase_price' => 30000,
+                    'quantity' => $quantity,
+                    'purchase_price' => $purchasePrice,
                 ]],
             ])
             ->assertRedirect();
@@ -163,6 +166,45 @@ class PurchaseTransactionEngineTest extends TestCase
         ]);
     }
 
+    public function test_purchase_money_is_calculated_in_cents_consistently(): void
+    {
+        $owner = $this->owner();
+        $account = $this->paymentAccount($owner);
+        $purchase = $this->purchase($owner, '1.01', 3);
+
+        $this->assertSame('3.03', $purchase->total_amount);
+        $this->assertSame('3.03', $purchase->details->first()->subtotal);
+
+        $this->post(route('purchases.submit', $purchase), [
+            'payment_account_id' => $account->account_id,
+        ])->assertRedirectToRoute('purchases.show', $purchase);
+
+        $this->assertDatabaseHas('transaction_details', [
+            'transaction_id' => $purchase->fresh()->transaction_id,
+            'money_out' => 3.03,
+            'balance_after' => 99996.97,
+        ]);
+    }
+
+    public function test_purchase_price_rejects_more_than_two_decimal_places(): void
+    {
+        $owner = $this->owner();
+        $purchase = $this->purchase($owner);
+        $detail = $purchase->details->firstOrFail();
+
+        $this->post(route('purchases.store'), [
+            'supplier_id' => $purchase->supplier_id,
+            'purchase_date' => '2026-12-16 10:00:00',
+            'details' => [[
+                'goods_supplier_id' => $detail->goods_supplier_id,
+                'quantity' => 3,
+                'purchase_price' => '1.005',
+            ]],
+        ])->assertSessionHasErrors('details.0.purchase_price');
+
+        $this->assertDatabaseCount('purchases', 1);
+    }
+
     public function test_finance_failure_rolls_back_submitted_status_and_stock_changes(): void
     {
         $owner = $this->owner();
@@ -193,6 +235,40 @@ class PurchaseTransactionEngineTest extends TestCase
             'account_id' => $account->account_id,
             'current_balance' => 100000,
         ]);
+    }
+
+    public function test_insufficient_balance_rolls_back_purchase_and_stock_changes(): void
+    {
+        $owner = $this->owner();
+        $account = $this->paymentAccount($owner);
+        $purchase = $this->purchase($owner);
+        $detail = $purchase->details->first();
+
+        $account->balance()->update(['current_balance' => 50000]);
+
+        $this->post(route('purchases.submit', $purchase), [
+            'payment_account_id' => $account->account_id,
+        ])->assertSessionHasErrors('details.0.money_out');
+
+        $this->assertDatabaseHas('purchases', [
+            'purchase_id' => $purchase->purchase_id,
+            'status' => 'draft',
+            'payment_account_id' => null,
+            'transaction_id' => null,
+        ]);
+        $this->assertDatabaseHas('goods', [
+            'goods_id' => $detail->goods_id,
+            'stock_quantity' => 10,
+            'average_cost' => 4000,
+        ]);
+        $this->assertDatabaseHas('account_balance', [
+            'account_id' => $account->account_id,
+            'current_balance' => 50000,
+        ]);
+        $this->assertDatabaseCount('product_movements', 0);
+        $this->assertDatabaseCount('purchase_movements', 0);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->assertDatabaseCount('transaction_details', 0);
     }
 
     public function test_failure_after_stock_movements_rolls_back_every_table(): void

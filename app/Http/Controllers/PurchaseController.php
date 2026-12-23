@@ -68,7 +68,7 @@ class PurchaseController extends Controller
 
             'details.*.quantity' => 'required|integer|min:1',
 
-            'details.*.purchase_price' => 'nullable|numeric|min:0',
+            'details.*.purchase_price' => 'nullable|numeric|decimal:0,2|min:0',
         ]);
 
         $purchase = $this->purchaseService->createDraft(

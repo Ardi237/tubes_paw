@@ -10,6 +10,7 @@ use App\Models\TransactionCategory;
 use App\Models\TransactionType;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
@@ -17,12 +18,25 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        $ownerPassword = (string) env('SEED_OWNER_PASSWORD', 'password');
+        $initialCashBalance = (string) env('SEED_CASH_BALANCE', '10000000.00');
+
+        if (app()->isProduction() && $ownerPassword === 'password') {
+            throw new RuntimeException(
+                'SEED_OWNER_PASSWORD wajib diatur ke password yang aman pada environment production.'
+            );
+        }
+
+        if (! is_numeric($initialCashBalance) || (float) $initialCashBalance < 0) {
+            throw new RuntimeException('SEED_CASH_BALANCE harus berupa angka nol atau lebih besar.');
+        }
+
         $owner = SysUser::query()->firstOrCreate(
             ['username' => 'owner'],
             [
                 'no_telepon' => '080000000000',
                 'email' => 'owner@example.com',
-                'password' => 'password',
+                'password' => $ownerPassword,
                 'hak_akses' => 'owner',
                 'is_active' => true,
             ]
@@ -48,7 +62,7 @@ class DatabaseSeeder extends Seeder
 
         AccountBalance::query()->firstOrCreate(
             ['account_id' => $cashAccount->account_id],
-            ['current_balance' => 0]
+            ['current_balance' => $initialCashBalance]
         );
 
         $expenseType = TransactionType::query()->firstOrCreate(

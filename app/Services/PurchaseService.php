@@ -32,7 +32,7 @@ class PurchaseService
                 'notes' => $data['notes'] ?? null,
             ]);
 
-            $total = 0;
+            $totalCents = 0;
 
             foreach ($data['details'] as $index => $item) {
 
@@ -74,13 +74,13 @@ class PurchaseService
                 // Harga boleh diubah saat pembelian.
                 // Jika kosong, gunakan harga yang tersimpan
                 // pada relasi supplier dan barang.
-                $price = isset($item['purchase_price'])
-                    ? (float) $item['purchase_price']
-                    : (float) $mapping->purchase_price;
+                $priceCents = isset($item['purchase_price'])
+                    ? $this->toCents($item['purchase_price'])
+                    : $this->toCents($mapping->purchase_price);
 
                 $conversion = (int) $mapping->conversion_quantity;
 
-                $subtotal = $quantity * $price;
+                $subtotalCents = $quantity * $priceCents;
 
                 PurchaseDetail::create([
                     'purchase_id' => $purchase->purchase_id,
@@ -88,15 +88,15 @@ class PurchaseService
                     'goods_supplier_id' => $mapping->goods_supplier_id,
                     'quantity' => $quantity,
                     'conversion_quantity' => $conversion,
-                    'purchase_price' => $price,
-                    'subtotal' => $subtotal,
+                    'purchase_price' => $this->fromCents($priceCents),
+                    'subtotal' => $this->fromCents($subtotalCents),
                 ]);
 
-                $total += $subtotal;
+                $totalCents += $subtotalCents;
             }
 
             $purchase->update([
-                'total_amount' => $total,
+                'total_amount' => $this->fromCents($totalCents),
             ]);
 
             return $purchase->load([
@@ -168,5 +168,15 @@ class PurchaseService
             'details.good.product',
             'details.purchaseMovement.productMovement',
         ]);
+    }
+
+    private function toCents(int|float|string|null $amount): int
+    {
+        return (int) round((float) ($amount ?? 0) * 100);
+    }
+
+    private function fromCents(int $amount): string
+    {
+        return number_format($amount / 100, 2, '.', '');
     }
 }

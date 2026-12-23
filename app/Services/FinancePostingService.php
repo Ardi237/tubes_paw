@@ -40,6 +40,12 @@ class FinancePostingService
                 $balanceBeforeCents = $this->toCents($balance->current_balance);
                 $balanceAfterCents = $balanceBeforeCents + $moneyInCents - $moneyOutCents;
 
+                if ($balanceAfterCents < 0) {
+                    throw ValidationException::withMessages([
+                        "details.$index.money_out" => 'Saldo akun tidak cukup untuk transaksi ini.',
+                    ]);
+                }
+
                 TransactionDetail::query()->create([
                     'transaction_id' => $transaction->transaction_id,
                     'account_id' => $detail['account_id'],
