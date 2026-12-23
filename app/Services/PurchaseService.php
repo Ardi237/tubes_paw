@@ -116,6 +116,10 @@ class PurchaseService
                 $purchase->purchase_id
             )->lockForUpdate()->firstOrFail();
 
+            if ($lockedPurchase->status === 'posted' && $lockedPurchase->transaction_id !== null) {
+                return $this->freshPostedPurchase($lockedPurchase);
+            }
+
             if ($lockedPurchase->status !== 'draft') {
                 throw ValidationException::withMessages([
                     'status' => 'Hanya pembelian draft yang dapat diajukan.',
@@ -135,15 +139,8 @@ class PurchaseService
 
             PurchaseSubmitted::dispatch($submittedPurchase);
 
-            return $lockedPurchase->fresh([
-                'supplier',
-                'user',
-                'paymentAccount.balance',
-                'transaction.details.account',
-                'details.good.product',
-                'details.purchaseMovement.productMovement',
-            ]);
-        });
+            return $this->freshPostedPurchase($lockedPurchase);
+        }, 3);
     }
 
     public function cancel(Purchase $purchase): Purchase
@@ -159,5 +156,17 @@ class PurchaseService
         ]);
 
         return $purchase;
+    }
+
+    private function freshPostedPurchase(Purchase $purchase): Purchase
+    {
+        return $purchase->fresh([
+            'supplier',
+            'user',
+            'paymentAccount.balance',
+            'transaction.details.account',
+            'details.good.product',
+            'details.purchaseMovement.productMovement',
+        ]);
     }
 }

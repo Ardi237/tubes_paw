@@ -31,6 +31,10 @@ class PurchasePostingService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if ($lockedPurchase->status === 'posted' && $lockedPurchase->transaction_id !== null) {
+                return $this->freshPostedPurchase($lockedPurchase);
+            }
+
             if ($lockedPurchase->status !== 'submitted' || $lockedPurchase->transaction_id !== null) {
                 throw ValidationException::withMessages([
                     'status' => 'Pembelian tidak dapat diposting atau sudah pernah diposting.',
@@ -88,14 +92,7 @@ class PurchasePostingService
                 'posted_at' => now(),
             ]);
 
-            return $lockedPurchase->fresh([
-                'supplier',
-                'user',
-                'paymentAccount.balance',
-                'transaction.details.account',
-                'details.good.product',
-                'details.purchaseMovement.productMovement',
-            ]);
+            return $this->freshPostedPurchase($lockedPurchase);
         });
     }
 
@@ -197,5 +194,17 @@ class PurchasePostingService
     private function fromCents(int $amount): string
     {
         return number_format($amount / 100, 2, '.', '');
+    }
+
+    private function freshPostedPurchase(Purchase $purchase): Purchase
+    {
+        return $purchase->fresh([
+            'supplier',
+            'user',
+            'paymentAccount.balance',
+            'transaction.details.account',
+            'details.good.product',
+            'details.purchaseMovement.productMovement',
+        ]);
     }
 }

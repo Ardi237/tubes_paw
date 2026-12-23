@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Events\PurchaseSubmitted;
 use App\Models\Account;
 use App\Models\AccountBalance;
 use App\Models\AccountType;
@@ -296,10 +297,49 @@ class PurchaseTransactionEngineTest extends TestCase
             'payment_account_id' => $account->account_id,
         ])->assertRedirect();
 
+        $purchase->refresh();
+        $firstTransactionId = $purchase->transaction_id;
+        $firstPostedAt = $purchase->posted_at;
+
         $this->post(route('purchases.submit', $purchase), [
             'payment_account_id' => $account->account_id,
-        ])->assertSessionHasErrors('status');
+        ])->assertRedirectToRoute('purchases.show', $purchase)
+            ->assertSessionDoesntHaveErrors();
 
+        $purchase->refresh();
+
+        $this->assertSame($firstTransactionId, $purchase->transaction_id);
+        $this->assertTrue($firstPostedAt->equalTo($purchase->posted_at));
+        $this->assertDatabaseCount('transactions', 1);
+        $this->assertDatabaseCount('transaction_details', 1);
+        $this->assertDatabaseCount('product_movements', 1);
+        $this->assertDatabaseCount('purchase_movements', 1);
+        $this->assertDatabaseHas('account_balance', [
+            'account_id' => $account->account_id,
+            'current_balance' => 40000,
+        ]);
+    }
+
+    public function test_redelivered_submitted_event_returns_existing_posting(): void
+    {
+        $owner = $this->owner();
+        $account = $this->paymentAccount($owner);
+        $purchase = $this->purchase($owner);
+        $stalePurchaseEventPayload = $purchase->replicate();
+        $stalePurchaseEventPayload->purchase_id = $purchase->purchase_id;
+
+        $this->post(route('purchases.submit', $purchase), [
+            'payment_account_id' => $account->account_id,
+        ])->assertRedirect();
+
+        $purchase->refresh();
+        $firstTransactionId = $purchase->transaction_id;
+
+        PurchaseSubmitted::dispatch($stalePurchaseEventPayload);
+
+        $purchase->refresh();
+
+        $this->assertSame($firstTransactionId, $purchase->transaction_id);
         $this->assertDatabaseCount('transactions', 1);
         $this->assertDatabaseCount('transaction_details', 1);
         $this->assertDatabaseCount('product_movements', 1);
