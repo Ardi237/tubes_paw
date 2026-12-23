@@ -1,6 +1,8 @@
-# Tubes PAW — Yusuf Fotocopy
+# Tubes PAW — Yunus Fotocopy
 
 Project Laravel 12 untuk tugas besar PAW2. Repository ini memakai pembagian modul per anggota. Setiap anggota bebas menentukan detail implementasi controller, Form Request, Blade, dan pengujian pada modulnya, tetapi fondasi, kontrak integrasi, dan alur Git di bawah harus dipatuhi.
+
+Baseline, keputusan scope, ownership, dan Definition of Done resmi tersedia di [docs/SCOPE_V1.md](docs/SCOPE_V1.md).
 
 ## Kebutuhan lokal
 
@@ -68,7 +70,7 @@ Sebelum mulai mengerjakan fitur baru, perbarui `main` terlebih dahulu.
 
 ```powershell
 git switch main
-git pull origin main
+git pull --ff-only origin main
 ```
 
 Jangan mengembangkan fitur langsung di `main`.
@@ -77,7 +79,7 @@ Jangan mengembangkan fitur langsung di `main`.
 
 | Anggota | Branch | Fokus integrasi |
 | --- | --- | --- |
-| Ardi Okdianto | `feature/transaction-engine-ardi` | Transaction engine, Sales/POS, posting stok dan keuangan |
+| Ardi Okdianto | `feature/sales-engine-ardi` | Sales/POS, posting stok keluar dan pemasukan keuangan |
 | Zahra Putrifara Zakiya | `feature/auth-ui-zahra` | Authentication, role, layout, dan komponen bersama |
 | Alfon Naufal Lainthang | `feature/catalog-purchase-alfon` | Produk, supplier, dan input pembelian |
 | Muzdalifah Rahmadaniah | `feature/finance-muzdalifah` | Akun, kategori transaksi, pemasukan, pengeluaran, dan saldo |
