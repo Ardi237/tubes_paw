@@ -132,16 +132,21 @@
             <br><br>
 
             <button class="btn" type="submit">Perbarui Varian</button>
-
-            <button class="btn btn-danger"
-                    type="submit"
-                    formmethod="POST"
-                    formaction="{{ route('products.variants.destroy', [$product->product_id, $variant->service_variant_id]) }}"
-                    onclick="return confirm('Nonaktifkan varian ini?')">
-                Nonaktifkan
-            </button>
-
         </form>
+
+        @if($variant->is_active)
+            <form method="POST"
+                  action="{{ route('products.variants.destroy', [$product->product_id, $variant->service_variant_id]) }}"
+                  class="inline-form"
+                  onsubmit="return confirm('Nonaktifkan varian ini?')">
+                @csrf
+                @method('DELETE')
+
+                <button class="btn btn-danger" type="submit">
+                    Nonaktifkan
+                </button>
+            </form>
+        @endif
 
     @endforeach
 

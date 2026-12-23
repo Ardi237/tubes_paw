@@ -23,8 +23,8 @@ class PurchaseService
             $purchase = Purchase::create([
                 'supplier_id' => $supplier->supplier_id,
                 'user_id' => $userId,
-                'purchase_number' => 'PO-' .
-                    now()->format('YmdHis') . '-' .
+                'purchase_number' => 'PO-'.
+                    now()->format('YmdHis').'-'.
                     Str::upper(Str::random(4)),
                 'purchase_date' => $data['purchase_date'],
                 'status' => 'draft',
@@ -42,7 +42,13 @@ class PurchaseService
                 ])
                     ->where('supplier_id', $supplier->supplier_id)
                     ->where('is_active', true)
-                    ->findOrFail($item['goods_supplier_id']);
+                    ->find($item['goods_supplier_id']);
+
+                if (! $mapping) {
+                    throw ValidationException::withMessages([
+                        "details.$index.goods_supplier_id" => 'Barang tidak terdaftar pada supplier yang dipilih.',
+                    ]);
+                }
 
                 $good = $mapping->good;
 
@@ -53,8 +59,7 @@ class PurchaseService
                     ! $good->product->is_active
                 ) {
                     throw ValidationException::withMessages([
-                        "details.$index.goods_supplier_id" =>
-                            'Barang tidak aktif atau tidak tersedia.',
+                        "details.$index.goods_supplier_id" => 'Barang tidak aktif atau tidak tersedia.',
                     ]);
                 }
 
@@ -62,8 +67,7 @@ class PurchaseService
 
                 if ($quantity < $mapping->minimum_order_quantity) {
                     throw ValidationException::withMessages([
-                        "details.$index.quantity" =>
-                            'Jumlah pembelian kurang dari minimum order supplier.',
+                        "details.$index.quantity" => 'Jumlah pembelian kurang dari minimum order supplier.',
                     ]);
                 }
 

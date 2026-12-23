@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\GoodsSupplier;
 use App\Models\Purchase;
 use App\Models\Supplier;
-use App\Models\GoodsSupplier;
 use App\Services\PurchaseService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,9 +40,9 @@ class PurchaseController extends Controller
             })
             ->whereHas('good', function ($query) {
                 $query->where('is_active', true)
-                      ->whereHas('product', function ($q) {
-                          $q->where('is_active', true);
-                      });
+                    ->whereHas('product', function ($q) {
+                        $q->where('is_active', true);
+                    });
             })
             ->get();
 
@@ -61,14 +61,11 @@ class PurchaseController extends Controller
 
             'details' => 'required|array|min:1',
 
-            'details.*.goods_supplier_id' =>
-                'required|exists:goods_suppliers,goods_supplier_id',
+            'details.*.goods_supplier_id' => 'required|exists:goods_suppliers,goods_supplier_id',
 
-            'details.*.quantity' =>
-                'required|integer|min:1',
+            'details.*.quantity' => 'required|integer|min:1',
 
-            'details.*.purchase_price' =>
-                'nullable|numeric|min:0',
+            'details.*.purchase_price' => 'nullable|numeric|min:0',
         ]);
 
         $purchase = $this->purchaseService->createDraft(

@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Good;
-use App\Models\Supplier;
 use App\Models\GoodsSupplier;
+use App\Models\Supplier;
 use App\Services\SupplierService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -21,7 +21,7 @@ class SupplierController extends Controller
             ->when($request->search, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('supplier_name', 'like', "%{$search}%")
-                      ->orWhere('supplier_code', 'like', "%{$search}%");
+                        ->orWhere('supplier_code', 'like', "%{$search}%");
                 });
             })
             ->orderBy('supplier_name')

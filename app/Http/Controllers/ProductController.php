@@ -17,12 +17,12 @@ class ProductController extends Controller
     {
         $products = Product::with([
             'goods',
-            'service.serviceVariants'
+            'service.serviceVariants',
         ])
             ->when($request->search, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('product_name', 'like', "%{$search}%")
-                      ->orWhere('product_code', 'like', "%{$search}%");
+                        ->orWhere('product_code', 'like', "%{$search}%");
                 });
             })
             ->when($request->type, function ($query, $type) {
@@ -82,8 +82,18 @@ class ProductController extends Controller
             'product_name' => 'required|string|max:100',
             'description' => 'nullable|string',
             'selling_price' => 'required|numeric|min:0',
-            'minimum_stock' => 'required_if:product_type,goods|nullable|integer|min:0',
-            'unit_name' => 'required_if:product_type,service|nullable|string|max:30',
+            'minimum_stock' => [
+                Rule::requiredIf($product->product_type === 'goods'),
+                'nullable',
+                'integer',
+                'min:0',
+            ],
+            'unit_name' => [
+                Rule::requiredIf($product->product_type === 'service'),
+                'nullable',
+                'string',
+                'max:30',
+            ],
             'is_active' => 'sometimes|boolean',
         ]);
 

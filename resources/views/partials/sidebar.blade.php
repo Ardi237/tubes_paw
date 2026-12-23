@@ -18,8 +18,18 @@
 
             <div class="menu-label">MANAJEMEN</div>
 
-            <span class="menu-disabled">Produk</span>
-            <span class="menu-disabled">Supplier</span>
+            <a href="{{ route('products.index') }}"
+               class="{{ request()->routeIs('products.*') ? 'active' : '' }}">
+                Produk
+            </a>
+            <a href="{{ route('suppliers.index') }}"
+               class="{{ request()->routeIs('suppliers.*') ? 'active' : '' }}">
+                Supplier
+            </a>
+            <a href="{{ route('purchases.index') }}"
+               class="{{ request()->routeIs('purchases.*') ? 'active' : '' }}">
+                Pembelian
+            </a>
             <span class="menu-disabled">Persediaan</span>
             <span class="menu-disabled">Penjualan</span>
             <span class="menu-disabled">Keuangan</span>

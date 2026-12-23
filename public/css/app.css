@@ -184,6 +184,10 @@ small {
     border-radius: 12px;
 }
 
+.card + .card {
+    margin-top: 20px;
+}
+
 .card h2 {
     margin-top: 10px;
 }
@@ -290,6 +294,49 @@ small {
     border-color: var(--danger);
 }
 
+.card form > label {
+    display: block;
+    font-weight: 600;
+    margin: 14px 0 6px;
+}
+
+.card form > input:not([type="checkbox"]),
+.card form > select,
+.card form > textarea,
+.purchase-row input:not([type="checkbox"]),
+.purchase-row select,
+.purchase-row textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: white;
+    color: var(--text);
+}
+
+.card textarea {
+    min-height: 96px;
+    resize: vertical;
+}
+
+.card form > input:focus,
+.card form > select:focus,
+.card form > textarea:focus {
+    outline: 2px solid #93c5fd;
+    border-color: var(--primary);
+}
+
+.inline-form {
+    display: inline-block;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
 /* Button */
 
 .btn {
@@ -300,6 +347,8 @@ small {
     cursor: pointer;
     text-align: center;
     font-weight: 600;
+    background: var(--primary);
+    color: white;
 }
 
 .btn-primary {
@@ -319,6 +368,24 @@ small {
 .btn-secondary {
     background: #e2e8f0;
     color: var(--text);
+}
+
+.card table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+}
+
+.card table th,
+.card table td {
+    padding: 12px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border);
+}
+
+.card table th {
+    background: var(--background);
 }
 
 .btn-block {
