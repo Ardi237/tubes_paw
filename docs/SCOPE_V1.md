@@ -135,6 +135,9 @@ Fitur hanya dapat diberi status **Selesai** jika seluruh poin berikut terpenuhi:
 
 ## 7. Urutan implementasi setelah scope freeze
 
+Rancangan schema, lifecycle, stok, pembayaran, dan batas akses penjualan dibekukan di
+[SALES_DESIGN.md](SALES_DESIGN.md).
+
 1. Audit schema penjualan.
 2. Tetapkan state machine dan aturan posting penjualan.
 3. Lengkapi migration baru tanpa mengubah migration lama.
