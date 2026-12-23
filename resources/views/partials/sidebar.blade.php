@@ -30,17 +30,26 @@
                class="{{ request()->routeIs('purchases.*') ? 'active' : '' }}">
                 Pembelian
             </a>
-            <span class="menu-disabled">Persediaan</span>
+            <a href="{{ route('inventory.dashboard') }}"
+               class="{{ request()->routeIs('inventory.dashboard', 'inventory.stock-card', 'inventory.low-stock') ? 'active' : '' }}">
+                Persediaan
+            </a>
             <span class="menu-disabled">Penjualan</span>
             <span class="menu-disabled">Keuangan</span>
-            <span class="menu-disabled">Laporan</span>
+            <a href="{{ route('inventory.sales-report') }}"
+               class="{{ request()->routeIs('inventory.sales-report', 'inventory.sales-export') ? 'active' : '' }}">
+                Laporan
+            </a>
 
         @else
 
             <div class="menu-label">OPERASIONAL</div>
 
             <span class="menu-disabled">Penjualan</span>
-            <span class="menu-disabled">Persediaan</span>
+            <a href="{{ route('inventory.dashboard') }}"
+               class="{{ request()->routeIs('inventory.*') ? 'active' : '' }}">
+                Persediaan dan Laporan
+            </a>
 
         @endif
 

@@ -2,12 +2,12 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\InventoryReportController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\ServiceVariantController;
 use App\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\InventoryReportController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -84,33 +84,19 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/purchases/{purchase}/cancel', [PurchaseController::class, 'cancel'])
             ->name('purchases.cancel');
     });
-});
-
-// MODUL SYAH RADITYA
-Route::prefix('inventory')->name('inventory.')->group(function () {
-
-    // Dashboard
-    Route::get('/dashboard',
-        [InventoryReportController::class, 'dashboard']
-    )->name('dashboard');
-
-    // Kartu stok
-    Route::get('/stock-card',
-        [InventoryReportController::class, 'stockCard']
-    )->name('stock-card');
-
-    // Stok minimum
-    Route::get('/low-stock',
-        [InventoryReportController::class, 'lowStock']
-    )->name('low-stock');
-
-    // Laporan penjualan
-    Route::get('/sales-report',
-        [InventoryReportController::class, 'salesReport']
-    )->name('sales-report');
-
-    // Ekspor CSV
-    Route::get('/sales-report/export',
-        [InventoryReportController::class, 'exportSales']
-    )->name('sales-export');
+    Route::middleware('role:owner,karywan')
+        ->prefix('inventory')
+        ->name('inventory.')
+        ->group(function (): void {
+            Route::get('/dashboard', [InventoryReportController::class, 'dashboard'])
+                ->name('dashboard');
+            Route::get('/stock-card', [InventoryReportController::class, 'stockCard'])
+                ->name('stock-card');
+            Route::get('/low-stock', [InventoryReportController::class, 'lowStock'])
+                ->name('low-stock');
+            Route::get('/sales-report', [InventoryReportController::class, 'salesReport'])
+                ->name('sales-report');
+            Route::get('/sales-report/export', [InventoryReportController::class, 'exportSales'])
+                ->name('sales-export');
+        });
 });

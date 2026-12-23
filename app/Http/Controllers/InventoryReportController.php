@@ -19,13 +19,17 @@ class InventoryReportController extends Controller
             ->first();
 
         $stock = DB::table('goods')
-            ->where('is_active', true)
+            ->join('product', 'product.product_id', '=', 'goods.product_id')
+            ->where('goods.is_active', true)
+            ->where('product.is_active', true)
             ->selectRaw('COALESCE(SUM(stock_quantity), 0) as total_stock, COUNT(*) as total_products')
             ->first();
 
         $lowStockCount = DB::table('goods')
-            ->where('is_active', true)
-            ->whereColumn('stock_quantity', '<=', 'minimum_stock')
+            ->join('product', 'product.product_id', '=', 'goods.product_id')
+            ->where('goods.is_active', true)
+            ->where('product.is_active', true)
+            ->whereColumn('goods.stock_quantity', '<=', 'goods.minimum_stock')
             ->count();
 
         $finance = DB::table('transaction_details')
@@ -56,8 +60,9 @@ class InventoryReportController extends Controller
     public function lowStock()
     {
         $goods = DB::table('goods')
-            ->leftJoin('product', 'product.product_id', '=', 'goods.product_id')
+            ->join('product', 'product.product_id', '=', 'goods.product_id')
             ->where('goods.is_active', true)
+            ->where('product.is_active', true)
             ->whereColumn('goods.stock_quantity', '<=', 'goods.minimum_stock')
             ->select('goods.*', 'product.product_code', 'product.product_name')
             ->orderBy('goods.stock_quantity')
@@ -79,13 +84,11 @@ class InventoryReportController extends Controller
     {
         [$start, $end] = $this->dateRange($request);
 
-        $rows = $this->salesQuery($start, $end)->get();
-
-        return response()->streamDownload(function () use ($rows) {
+        return response()->streamDownload(function () use ($start, $end) {
             $file = fopen('php://output', 'w');
             fputcsv($file, ['Nomor Penjualan', 'Tanggal', 'Jumlah Item', 'Total Penjualan']);
 
-            foreach ($rows as $row) {
+            foreach ($this->salesQuery($start, $end)->cursor() as $row) {
                 fputcsv($file, [$row->sales_number, $row->sales_date, $row->total_items, $row->total_sales]);
             }
 
@@ -95,9 +98,14 @@ class InventoryReportController extends Controller
 
     private function dateRange(Request $request): array
     {
+        $validated = $request->validate([
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+        ]);
+
         return [
-            $request->input('start_date') ?: now()->startOfMonth()->toDateString(),
-            $request->input('end_date') ?: now()->toDateString(),
+            $validated['start_date'] ?? now()->startOfMonth()->toDateString(),
+            $validated['end_date'] ?? now()->toDateString(),
         ];
     }
 

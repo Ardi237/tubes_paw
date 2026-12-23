@@ -1,57 +1,42 @@
+@extends('layouts.app')
 
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title>Stok Minimum</title>
-    <style>
-        body { font-family: Arial; padding: 25px; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td {
-            padding: 12px;
-            border: 1px solid #ddd;
-        }
-        th { background: #dc2626; color: white; }
-        .warning { color: red; font-weight: bold; }
-    </style>
-</head>
-<body>
+@section('title', 'Stok Minimum')
 
-<h1>Daftar Stok Minimum</h1>
+@section('content')
+    <div class="page-header">
+        <div>
+            <h1>Daftar Stok Minimum</h1>
+            <p>Produk aktif yang stoknya sudah mencapai atau melewati batas minimum.</p>
+        </div>
+        <a class="btn btn-secondary" href="{{ route('inventory.dashboard') }}">Kembali</a>
+    </div>
 
-<a href="{{ route('inventory.dashboard') }}">Kembali</a>
+    <div class="card table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Kode Barang</th>
+                    <th>Nama Barang</th>
+                    <th>Stok Saat Ini</th>
+                    <th>Minimum Stok</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($goods as $item)
+                    <tr>
+                        <td>{{ $item->product_code }}</td>
+                        <td>{{ $item->product_name }}</td>
+                        <td>{{ $item->stock_quantity }}</td>
+                        <td>{{ $item->minimum_stock }}</td>
+                        <td class="text-danger">Stok Rendah</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" class="empty-state">Tidak ada produk dengan stok rendah.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 
-<table>
-    <thead>
-        <tr>
-            <th>Kode Barang</th>
-            <th>Nama Barang</th>
-            <th>Stok Saat Ini</th>
-            <th>Minimum Stok</th>
-            <th>Status</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @forelse ($goods as $item)
-        <tr>
-            <td>{{ $item->product_code }}</td>
-            <td>{{ $item->product_name }}</td>
-            <td>{{ $item->stock_quantity }}</td>
-            <td>{{ $item->minimum_stock }}</td>
-            <td class="warning">Stok Rendah</td>
-        </tr>
-        @empty
-        <tr>
-            <td colspan="5">
-                Tidak ada barang dengan stok minimum.
-            </td>
-        </tr>
-        @endforelse
-    </tbody>
-</table>
-
-{{ $goods->links() }}
-
-</body>
-</html>
+    {{ $goods->links() }}
+@endsection
