@@ -15,7 +15,11 @@ class FinancePostingService
         return DB::transaction(function () use ($header, $details): Transaction {
             $transaction = Transaction::query()->create($header);
 
-            foreach ($details as $index => $detail) {
+            $orderedDetails = collect($details)
+                ->sortBy(fn (array $detail) => (int) $detail['account_id'])
+                ->values();
+
+            foreach ($orderedDetails as $index => $detail) {
                 $moneyInCents = $this->toCents($detail['money_in'] ?? 0);
                 $moneyOutCents = $this->toCents($detail['money_out'] ?? 0);
 

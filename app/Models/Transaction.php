@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use LogicException;
 
 class Transaction extends Model
 {
@@ -17,6 +18,8 @@ class Transaction extends Model
         'transaction_number',
         'transaction_type_id',
         'transaction_categories_id',
+        'created_by_user_id',
+        'source_type',
         'transaction_date',
         'description',
     ];
@@ -26,6 +29,12 @@ class Transaction extends Model
         return [
             'transaction_date' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(fn () => throw new LogicException('Transaksi posted tidak dapat diubah.'));
+        static::deleting(fn () => throw new LogicException('Transaksi posted tidak dapat dihapus.'));
     }
 
     public function transactionType(): BelongsTo
@@ -41,6 +50,21 @@ class Transaction extends Model
     public function details(): HasMany
     {
         return $this->hasMany(TransactionDetail::class, 'transaction_id', 'transaction_id');
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(SysUser::class, 'created_by_user_id', 'user_id');
+    }
+
+    public function reversal(): HasOne
+    {
+        return $this->hasOne(TransactionReversal::class, 'original_transaction_id', 'transaction_id');
+    }
+
+    public function reverses(): HasOne
+    {
+        return $this->hasOne(TransactionReversal::class, 'reversal_transaction_id', 'transaction_id');
     }
 
     public function sale(): HasOne

@@ -6,6 +6,7 @@ use App\Models\TransactionType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class TransactionTypeController extends Controller
 {
@@ -41,6 +42,12 @@ class TransactionTypeController extends Controller
 
     public function update(Request $request, TransactionType $transactionType): JsonResponse
     {
+        if ($transactionType->categories()->exists() || $transactionType->transactions()->exists()) {
+            throw ValidationException::withMessages([
+                'transaction_type' => 'Jenis transaksi yang sudah dipakai tidak dapat diubah.',
+            ]);
+        }
+
         $validated = $request->validate([
             'transaction_type_code' => [
                 'sometimes',
@@ -71,6 +78,12 @@ class TransactionTypeController extends Controller
 
     public function destroy(TransactionType $transactionType): JsonResponse
     {
+        if ($transactionType->categories()->exists() || $transactionType->transactions()->exists()) {
+            throw ValidationException::withMessages([
+                'transaction_type' => 'Jenis transaksi yang sudah dipakai tidak dapat dinonaktifkan.',
+            ]);
+        }
+
         $transactionType->update(['is_active' => false]);
 
         return response()->json([

@@ -7,6 +7,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class TransactionCategoryController extends Controller
 {
@@ -64,6 +65,12 @@ class TransactionCategoryController extends Controller
 
     public function update(Request $request, TransactionCategory $transactionCategory): JsonResponse
     {
+        if ($transactionCategory->is_system || $transactionCategory->transactions()->exists()) {
+            throw ValidationException::withMessages([
+                'category' => 'Kategori sistem atau kategori yang sudah dipakai tidak dapat diubah.',
+            ]);
+        }
+
         $transactionTypeId = $request->integer(
             'transaction_type_id',
             $transactionCategory->transaction_type_id
@@ -107,6 +114,12 @@ class TransactionCategoryController extends Controller
 
     public function destroy(TransactionCategory $transactionCategory): JsonResponse
     {
+        if ($transactionCategory->is_system) {
+            throw ValidationException::withMessages([
+                'category' => 'Kategori sistem tidak dapat dinonaktifkan.',
+            ]);
+        }
+
         $transactionCategory->update(['is_active' => false]);
 
         return response()->json([

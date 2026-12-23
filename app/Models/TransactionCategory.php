@@ -17,12 +17,14 @@ class TransactionCategory extends Model
         'transaction_categories_code',
         'transaction_categories_name',
         'is_active',
+        'is_system',
     ];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'is_system' => 'boolean',
         ];
     }
 

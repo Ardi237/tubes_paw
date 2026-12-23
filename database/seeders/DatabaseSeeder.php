@@ -79,6 +79,7 @@ class DatabaseSeeder extends Seeder
                 'transaction_type_id' => $expenseType->transaction_type_id,
                 'transaction_categories_name' => 'Pembelian Barang',
                 'is_active' => true,
+                'is_system' => true,
             ]
         );
 
@@ -96,6 +97,27 @@ class DatabaseSeeder extends Seeder
                 'transaction_type_id' => $incomeType->transaction_type_id,
                 'transaction_categories_name' => 'Penjualan',
                 'is_active' => true,
+                'is_system' => true,
+            ]
+        );
+
+        TransactionCategory::query()->firstOrCreate(
+            ['transaction_categories_code' => 'REVERSAL_IN'],
+            [
+                'transaction_type_id' => $incomeType->transaction_type_id,
+                'transaction_categories_name' => 'Pembalikan Pengeluaran',
+                'is_active' => true,
+                'is_system' => true,
+            ]
+        );
+
+        TransactionCategory::query()->firstOrCreate(
+            ['transaction_categories_code' => 'REVERSAL_OUT'],
+            [
+                'transaction_type_id' => $expenseType->transaction_type_id,
+                'transaction_categories_name' => 'Pembalikan Pemasukan',
+                'is_active' => true,
+                'is_system' => true,
             ]
         );
     }

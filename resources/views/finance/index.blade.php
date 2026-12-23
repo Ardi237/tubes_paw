@@ -8,6 +8,11 @@
             <h1>Ringkasan Keuangan</h1>
             <p>Saldo akun dan transaksi yang sudah dicatat oleh modul keuangan.</p>
         </div>
+        <div class="actions">
+            <a class="btn" href="{{ route('finance.transactions.create') }}">+ Transaksi Manual</a>
+            <a class="btn btn-secondary" href="{{ route('finance.categories.index') }}">Kategori</a>
+            <a class="btn btn-secondary" href="{{ route('finance.reconciliation') }}">Rekonsiliasi</a>
+        </div>
     </div>
 
     <div class="card">
@@ -134,9 +139,11 @@
                         <th>Nomor</th>
                         <th>Tanggal</th>
                         <th>Kategori</th>
+                        <th>Sumber</th>
                         <th>Keterangan</th>
                         <th>Uang Masuk</th>
                         <th>Uang Keluar</th>
+                        <th>Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -145,6 +152,7 @@
                             <td>{{ $transaction->transaction_number }}</td>
                             <td>{{ \Illuminate\Support\Carbon::parse($transaction->transaction_date)->format('d-m-Y H:i') }}</td>
                             <td>{{ $transaction->transaction_categories_name }}</td>
+                            <td>{{ ucfirst($transaction->source_type) }}</td>
                             <td>
                                 {{ $transaction->description ?? '-' }}
                                 @if($transaction->purchase_number)
@@ -161,9 +169,12 @@
                             <td class="text-danger">
                                 Rp {{ number_format((float) $transaction->total_money_out, 0, ',', '.') }}
                             </td>
+                            <td>
+                                <a class="text-link" href="{{ route('finance.transactions.show', $transaction->transaction_id) }}">Detail</a>
+                            </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="empty-state">Belum ada transaksi keuangan.</td></tr>
+                        <tr><td colspan="8" class="empty-state">Belum ada transaksi keuangan.</td></tr>
                     @endforelse
                 </tbody>
             </table>

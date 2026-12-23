@@ -130,6 +130,8 @@ class SalesPostingService
                 'transaction_number' => 'TRX-SAL-'.Str::upper((string) Str::ulid()),
                 'transaction_type_id' => $transactionType->transaction_type_id,
                 'transaction_categories_id' => $transactionCategory->transaction_categories_id,
+                'created_by_user_id' => $lockedSale->user_id,
+                'source_type' => 'sale',
                 'transaction_date' => $lockedSale->sales_date,
                 'description' => 'Penjualan '.$lockedSale->sales_number,
             ], [[

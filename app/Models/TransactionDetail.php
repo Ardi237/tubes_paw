@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 class TransactionDetail extends Model
 {
@@ -31,6 +32,12 @@ class TransactionDetail extends Model
             'money_out' => 'decimal:2',
             'balance_after' => 'decimal:2',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(fn () => throw new LogicException('Detail transaksi tidak dapat diubah.'));
+        static::deleting(fn () => throw new LogicException('Detail transaksi tidak dapat dihapus.'));
     }
 
     public function transaction(): BelongsTo

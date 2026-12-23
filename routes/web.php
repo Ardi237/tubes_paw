@@ -3,7 +3,9 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FinanceCategoryController;
 use App\Http\Controllers\FinanceOverviewController;
+use App\Http\Controllers\FinanceTransactionController;
 use App\Http\Controllers\InventoryReportController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseController;
@@ -60,6 +62,24 @@ Route::middleware('auth')->group(function (): void {
             ->name('finance.index');
         Route::get('/finance/export', [FinanceOverviewController::class, 'export'])
             ->name('finance.export');
+        Route::get('/finance/transactions/create', [FinanceTransactionController::class, 'create'])
+            ->name('finance.transactions.create');
+        Route::post('/finance/transactions', [FinanceTransactionController::class, 'store'])
+            ->name('finance.transactions.store');
+        Route::get('/finance/transactions/{transaction}', [FinanceTransactionController::class, 'show'])
+            ->name('finance.transactions.show');
+        Route::post('/finance/transactions/{transaction}/reverse', [FinanceTransactionController::class, 'reverse'])
+            ->name('finance.transactions.reverse');
+        Route::get('/finance/reconciliation', [FinanceTransactionController::class, 'reconciliation'])
+            ->name('finance.reconciliation');
+        Route::get('/finance/categories', [FinanceCategoryController::class, 'index'])
+            ->name('finance.categories.index');
+        Route::post('/finance/categories', [FinanceCategoryController::class, 'store'])
+            ->name('finance.categories.store');
+        Route::put('/finance/categories/{transactionCategory}', [FinanceCategoryController::class, 'update'])
+            ->name('finance.categories.update');
+        Route::post('/finance/categories/{transactionCategory}/deactivate', [FinanceCategoryController::class, 'deactivate'])
+            ->name('finance.categories.deactivate');
 
         Route::resource('products', ProductController::class)
             ->except(['show']);

@@ -8,6 +8,7 @@ use App\Services\FinancePostingService;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -37,7 +38,9 @@ class TransactionController extends Controller
                 'required',
                 'integer',
                 Rule::exists('transaction_categories', 'transaction_categories_id')
-                    ->where(fn (Builder $query) => $query->where('is_active', true)),
+                    ->where(fn (Builder $query) => $query
+                        ->where('is_active', true)
+                        ->where('is_system', false)),
             ],
             'transaction_date' => ['required', 'date'],
             'description' => ['nullable', 'string'],
@@ -80,6 +83,8 @@ class TransactionController extends Controller
             'transaction_number' => 'TRX-'.Str::upper((string) Str::ulid()),
             'transaction_type_id' => $validated['transaction_type_id'],
             'transaction_categories_id' => $validated['transaction_categories_id'],
+            'created_by_user_id' => (int) Auth::id(),
+            'source_type' => 'manual',
             'transaction_date' => $validated['transaction_date'],
             'description' => $validated['description'] ?? null,
         ], $validated['details']);

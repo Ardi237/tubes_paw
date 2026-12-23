@@ -78,6 +78,8 @@ class PurchasePostingService
                 'transaction_number' => 'TRX-PUR-'.Str::upper((string) Str::ulid()),
                 'transaction_type_id' => $transactionType->transaction_type_id,
                 'transaction_categories_id' => $transactionCategory->transaction_categories_id,
+                'created_by_user_id' => $lockedPurchase->user_id,
+                'source_type' => 'purchase',
                 'transaction_date' => $lockedPurchase->purchase_date,
                 'description' => 'Pembelian '.$lockedPurchase->purchase_number,
             ], [[
