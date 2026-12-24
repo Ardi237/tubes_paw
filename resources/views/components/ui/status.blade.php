@@ -1,4 +1,4 @@
-@props(['value'])
+@props(['value', 'label' => null])
 
 @php
     $tone = match ($value) {
@@ -9,4 +9,4 @@
     };
 @endphp
 
-<span {{ $attributes->class(['status-badge', $tone]) }}>{{ ucfirst($value) }}</span>
+<span {{ $attributes->class(['status-badge', $tone]) }}>{{ $label ?? ucfirst($value) }}</span>

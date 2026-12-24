@@ -10,6 +10,8 @@ Semua halaman Laravel memakai `public/css/app.css`. Nilai bersama ada di `:root`
 - Status: gunakan `<x-ui.status :value="$model->status" />` untuk `draft`, `submitted`, `posted`, `cancelled`, dan `reversed`. `active` dan `inactive` juga didukung. Status yang tidak dikenal tampil netral.
 - Pesan: `.alert alert-success` dan `.alert alert-danger`.
 
+Halaman daftar penjualan, pembelian, produk, dan supplier memakai `<x-ui.list-header>`, `<x-ui.list-summary>`, `.list-filters`, `.list-table`, serta pagination `pagination.list`. Tampilkan aksi utama di judul halaman, filter di atas hasil, dan pesan kosong tanpa tabel. Pagination memakai URL dari paginator agar pencarian, filter, dan urutan tetap terbawa.
+
 Ukuran dasar teks tetap 15 px pada layar kecil. Fokus keyboard ditandai garis biru pada tautan, tombol, dan field. Gunakan label yang terhubung ke `id` field agar formulir tetap mudah dipakai.
 
 ## Navigasi

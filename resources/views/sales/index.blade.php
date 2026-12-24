@@ -3,56 +3,53 @@
 @section('title', 'Penjualan')
 
 @section('content')
-<div class="page-header">
-    <div>
-        <h1>Penjualan</h1>
-        <p>Buat draft penjualan barang, jasa, atau keduanya.</p>
-    </div>
-    <a href="{{ route('sales.create') }}" class="btn btn-primary">+ Buat Penjualan</a>
-</div>
+<x-ui.list-header title="Penjualan" description="Buat dan pantau penjualan barang maupun jasa.">
+    <a href="{{ route('sales.create') }}" class="btn">Buat Penjualan</a>
+</x-ui.list-header>
 
-<div class="card">
+<div class="card list-panel">
+    <x-ui.list-summary :paginator="$sales" name="penjualan" />
+    @if($sales->isEmpty())
+        <div class="list-empty">Belum ada penjualan.</div>
+    @else
     <div class="table-responsive">
-        <table class="data-table">
+        <table class="data-table list-table">
             <thead>
                 <tr>
-                    <th>No.</th>
-                    <th>Nomor Penjualan</th>
-                    <th>Tanggal</th>
-                    <th>Petugas</th>
-                    <th>Item</th>
-                    <th>Total</th>
-                    <th>Status</th>
-                    <th>Aksi</th>
+                    <th scope="col">No.</th>
+                    <th scope="col">Nomor Penjualan</th>
+                    <th scope="col">Tanggal</th>
+                    <th scope="col">Petugas</th>
+                    <th scope="col">Item</th>
+                    <th scope="col">Total</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Aksi</th>
                 </tr>
             </thead>
             <tbody>
-                @forelse($sales as $sale)
+                @foreach($sales as $sale)
                     <tr>
                         <td>{{ $sales->firstItem() + $loop->index }}</td>
                         <td>{{ $sale->sales_number }}</td>
                         <td>{{ $sale->sales_date->format('d-m-Y H:i') }}</td>
                         <td>{{ $sale->user->username }}</td>
                         <td>{{ $sale->details_count }}</td>
-                        <td>Rp {{ number_format((float) $sale->total_amount, 2, ',', '.') }}</td>
+                        <td class="cell-number">Rp {{ number_format((float) $sale->total_amount, 2, ',', '.') }}</td>
                         <td>
                             <x-ui.status :value="$sale->status" />
                         </td>
                         <td>
-                            <a href="{{ route('sales.show', $sale) }}" class="btn">Detail</a>
+                            <a href="{{ route('sales.show', $sale) }}" class="btn btn-secondary btn-sm">Detail</a>
                         </td>
                     </tr>
-                @empty
-                    <tr>
-                        <td colspan="8" class="empty-state">Belum ada penjualan.</td>
-                    </tr>
-                @endforelse
+                @endforeach
             </tbody>
         </table>
     </div>
+    @endif
 
-    <div style="margin-top: 18px;">
-        {{ $sales->links() }}
-    </div>
+    @if($sales->hasPages())
+        <div class="list-pagination">{{ $sales->onEachSide(1)->links('pagination.list') }}</div>
+    @endif
 </div>
 @endsection

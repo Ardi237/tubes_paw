@@ -1,30 +1,22 @@
-
 @extends('layouts.app')
 
-@section('title', 'Data Pembelian')
+@section('title', 'Pembelian')
 
 @section('content')
-
-<div class="card">
-
-    <h2>Manajemen Pembelian</h2>
-
-    @if($selectedSupplier)
-        <p>Riwayat pembelian dari <strong>{{ $selectedSupplier->supplier_name }}</strong>.</p>
-        <a href="{{ route('suppliers.show', $selectedSupplier) }}" class="btn btn-secondary">Kembali ke Supplier</a>
-        <a href="{{ route('purchases.index') }}" class="btn btn-secondary">Semua Pembelian</a>
-    @endif
-
-    <p>
-        Catat dan kelola pembelian barang dari supplier.
-    </p>
-
-    <a href="{{ route('purchases.create') }}" class="btn">
-        + Input Pembelian
-    </a>
+<x-ui.list-header title="Pembelian" description="Catat dan pantau pembelian barang dari supplier.">
     <a href="{{ route('purchases.report', array_filter(['supplier_id' => $selectedSupplier?->supplier_id, 'sort' => $sort])) }}" class="btn btn-secondary">Laporan Pembelian</a>
+    <a href="{{ route('purchases.create') }}" class="btn">Input Pembelian</a>
+</x-ui.list-header>
 
-    <form method="GET" action="{{ route('purchases.index') }}" class="filter-form">
+@if($selectedSupplier)
+    <div class="list-context">
+        Menampilkan pembelian dari <a class="text-link" href="{{ route('suppliers.show', $selectedSupplier) }}">{{ $selectedSupplier->supplier_name }}</a>.
+        <a class="text-link" href="{{ route('purchases.index') }}">Lihat semua pembelian</a>
+    </div>
+@endif
+
+<div class="card list-panel">
+    <form method="GET" action="{{ route('purchases.index') }}" class="list-filters">
         @if($selectedSupplier)
             <input type="hidden" name="supplier_id" value="{{ $selectedSupplier->supplier_id }}">
         @endif
@@ -37,72 +29,46 @@
                 <option value="total_asc" @selected($sort === 'total_asc')>Total terendah</option>
             </select>
         </div>
-        <button class="btn btn-secondary" type="submit">Terapkan</button>
+        <div class="list-filter-actions">
+            <button class="btn btn-secondary" type="submit">Terapkan</button>
+        </div>
     </form>
 
+    <x-ui.list-summary :paginator="$purchases" name="pembelian" />
+    @if($purchases->isEmpty())
+        <div class="list-empty">Belum ada pembelian pada pilihan ini.</div>
+    @else
     <div class="table-responsive">
-    <table>
-
-        <thead>
-            <tr>
-                <th>No</th>
-                <th>Nomor Pembelian</th>
-                <th>Tanggal</th>
-                <th>Supplier</th>
-                <th>Total</th>
-                <th>Status</th>
-                <th>Aksi</th>
-            </tr>
-        </thead>
-
-        <tbody>
-
-            @forelse($purchases as $purchase)
-
+        <table class="data-table list-table">
+            <thead>
                 <tr>
-
-                    <td>{{ $purchases->firstItem() + $loop->index }}</td>
-
-                    <td>{{ $purchase->purchase_number }}</td>
-
-                    <td>{{ $purchase->purchase_date->format('d-m-Y') }}</td>
-
-                    <td>{{ $purchase->supplier->supplier_name }}</td>
-
-                    <td>
-                        Rp {{ number_format((float) $purchase->total_amount, 0, ',', '.') }}
-                    </td>
-
-                    <td>
-                        <x-ui.status :value="$purchase->status" />
-                    </td>
-
-                    <td>
-                        <a href="{{ route('purchases.show', $purchase->purchase_id) }}"
-                           class="btn">
-                            Detail
-                        </a>
-                    </td>
-
+                    <th scope="col">No.</th>
+                    <th scope="col">Nomor Pembelian</th>
+                    <th scope="col">Tanggal</th>
+                    <th scope="col">Supplier</th>
+                    <th scope="col">Total</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Aksi</th>
                 </tr>
-
-            @empty
-
-                <tr>
-                    <td colspan="7">Belum ada data pembelian.</td>
-                </tr>
-
-            @endforelse
-
-        </tbody>
-
-    </table>
+            </thead>
+            <tbody>
+                @foreach($purchases as $purchase)
+                    <tr>
+                        <td>{{ $purchases->firstItem() + $loop->index }}</td>
+                        <td>{{ $purchase->purchase_number }}</td>
+                        <td>{{ $purchase->purchase_date->format('d-m-Y') }}</td>
+                        <td>{{ $purchase->supplier->supplier_name }}</td>
+                        <td class="cell-number">Rp {{ number_format((float) $purchase->total_amount, 0, ',', '.') }}</td>
+                        <td><x-ui.status :value="$purchase->status" /></td>
+                        <td><a href="{{ route('purchases.show', $purchase->purchase_id) }}" class="btn btn-secondary btn-sm">Detail</a></td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
     </div>
-
-    <br>
-
-    {{ $purchases->links() }}
-
+    @endif
+    @if($purchases->hasPages())
+        <div class="list-pagination">{{ $purchases->onEachSide(1)->links('pagination.list') }}</div>
+    @endif
 </div>
-
 @endsection

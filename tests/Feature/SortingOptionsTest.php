@@ -74,6 +74,9 @@ class SortingOptionsTest extends TestCase
         $this->actingAs($owner)
             ->get(route('products.index', $productFilters))
             ->assertOk()
+            ->assertSee('aria-label="Halaman daftar"', false)
+            ->assertSee('page=2', false)
+            ->assertSee('sort=name_desc', false)
             ->assertViewHas('products', fn ($page) => $page->first()->product_code === 'ORDER-P-11'
                 && $page->count() === 10
                 && str_contains($page->url(2), 'sort=name_desc')
@@ -94,6 +97,8 @@ class SortingOptionsTest extends TestCase
         $supplierFilters = ['search' => 'ORDER-S-', 'sort' => 'name_desc'];
         $this->get(route('suppliers.index', $supplierFilters))
             ->assertOk()
+            ->assertSee('page=2', false)
+            ->assertSee('sort=name_desc', false)
             ->assertViewHas('suppliers', fn ($page) => $page->first()->supplier_code === 'ORDER-S-11'
                 && str_contains($page->url(2), 'sort=name_desc')
                 && str_contains($page->url(2), 'search=ORDER-S-'));
@@ -121,6 +126,9 @@ class SortingOptionsTest extends TestCase
         $this->actingAs($owner)
             ->get(route('purchases.index', $filters))
             ->assertOk()
+            ->assertSee('page=2', false)
+            ->assertSee('sort=total_asc', false)
+            ->assertSee('supplier_id='.$supplier->supplier_id, false)
             ->assertViewHas('purchases', fn ($page) => $page->first()->purchase_number === 'PO-ORDER-01'
                 && $page->count() === 10
                 && str_contains($page->url(2), 'sort=total_asc')
