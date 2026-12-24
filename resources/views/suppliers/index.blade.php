@@ -32,6 +32,7 @@
 
     </form>
 
+    <div class="table-responsive">
     <table>
         <thead>
             <tr>
@@ -109,6 +110,7 @@
 
         </tbody>
     </table>
+    </div>
 
     <br>
 

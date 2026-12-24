@@ -39,6 +39,7 @@
         </a>
     </form>
 
+    <div class="table-responsive">
     <table>
         <thead>
             <tr>
@@ -116,6 +117,7 @@
             @endforelse
         </tbody>
     </table>
+    </div>
 
     <br>
 

@@ -18,7 +18,6 @@ class SaleService extends Model
         'service_variant_id',
     ];
 
-
     public function saleDetail(): BelongsTo
     {
         return $this->belongsTo(SaleDetail::class, 'sales_detail_id', 'sales_detail_id');

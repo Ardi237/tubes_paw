@@ -17,6 +17,7 @@
         + Input Pembelian
     </a>
 
+    <div class="table-responsive">
     <table>
 
         <thead>
@@ -73,6 +74,7 @@
         </tbody>
 
     </table>
+    </div>
 
     <br>
 

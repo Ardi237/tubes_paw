@@ -18,7 +18,6 @@ class SaleMovement extends Model
         'sales_detail_id',
     ];
 
-
     public function productMovement(): BelongsTo
     {
         return $this->belongsTo(ProductMovement::class, 'product_movement_id', 'product_movement_id');
