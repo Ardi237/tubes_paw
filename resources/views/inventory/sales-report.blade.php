@@ -8,7 +8,10 @@
             <h1>Laporan Penjualan</h1>
             <p>Rekap transaksi penjualan berdasarkan periode.</p>
         </div>
-        <a class="btn btn-secondary" href="{{ route('inventory.dashboard') }}">Kembali</a>
+        <div class="actions">
+            <a class="btn btn-secondary" href="{{ route('inventory.product-sales-report', ['start_date' => $filters['start_date'], 'end_date' => $filters['end_date']]) }}">Statistik per Produk</a>
+            <a class="btn btn-secondary" href="{{ route('inventory.dashboard') }}">Kembali</a>
+        </div>
     </div>
 
     <div class="card">

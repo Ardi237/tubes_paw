@@ -43,7 +43,7 @@
                 Keuangan
             </a>
             <a href="{{ route('inventory.sales-report') }}"
-               class="{{ request()->routeIs('inventory.sales-report', 'inventory.sales-export') ? 'active' : '' }}">
+               class="{{ request()->routeIs('inventory.sales-report', 'inventory.sales-export', 'inventory.product-sales-report') ? 'active' : '' }}">
                 Laporan
             </a>
 

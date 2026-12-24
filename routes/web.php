@@ -8,6 +8,7 @@ use App\Http\Controllers\FinanceOverviewController;
 use App\Http\Controllers\FinanceTransactionController;
 use App\Http\Controllers\InventoryReportController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProductSalesReportController;
 use App\Http\Controllers\PurchasePriceHistoryController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\PurchaseReportController;
@@ -143,5 +144,7 @@ Route::middleware('auth')->group(function (): void {
                 ->name('sales-report');
             Route::get('/sales-report/export', [InventoryReportController::class, 'exportSales'])
                 ->name('sales-export');
+            Route::get('/product-sales-report', [ProductSalesReportController::class, 'index'])
+                ->name('product-sales-report');
         });
 });
