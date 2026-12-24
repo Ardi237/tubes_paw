@@ -23,3 +23,5 @@ Ukuran dasar teks tetap 15 px pada layar kecil. Fokus keyboard ditandai garis bi
 ## Navigasi
 
 Menu utama di `resources/views/partials/sidebar.blade.php` dibagi menurut pekerjaan: Ringkasan, Operasional, Data Master, serta Keuangan & Laporan. Link owner hanya tampil untuk owner; route tetap dilindungi middleware. Pada layar kecil, tombol **Menu** membuka dan menutup kelompok menu. Layout utama ada di `resources/views/layouts/app.blade.php`, termasuk tautan **Lewati navigasi** untuk pengguna keyboard.
+
+Pada layar kecil, tombol **Menu** dapat dibuka dengan Enter dan ditutup dengan Esc; fokus kembali ke tombol Menu. Esc pada dialog konfirmasi tetap menutup dialog. Tabel lebar memakai `.table-responsive` agar halaman 360 px tidak melebar keluar layar.

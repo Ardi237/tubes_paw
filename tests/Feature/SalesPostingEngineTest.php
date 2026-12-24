@@ -193,6 +193,49 @@ class SalesPostingEngineTest extends TestCase
         ]);
     }
 
+    public function test_karyawan_can_post_sale_and_view_invoice_without_owner_access(): void
+    {
+        $owner = $this->owner();
+        $employee = SysUser::query()->create([
+            'username' => 'karyawan-sales-engine',
+            'no_telepon' => '080000000093',
+            'email' => 'karyawan-sales-engine@example.com',
+            'password' => 'password',
+            'hak_akses' => 'karywan',
+            'is_active' => true,
+        ]);
+        $account = $this->paymentAccount($owner);
+        $good = $this->good(stock: 3);
+        $sale = $this->draft($employee, [[
+            'item_type' => 'goods',
+            'item_id' => $good->goods_id,
+            'quantity' => 1,
+        ]]);
+
+        $this->actingAs($employee)
+            ->get(route('sales.show', $sale))
+            ->assertOk()
+            ->assertSee('Ajukan dan Posting')
+            ->assertDontSee('href="'.route('finance.index').'"', false);
+
+        $this->post(route('sales.submit', $sale), [
+            'payment_account_id' => $account->account_id,
+        ])->assertRedirectToRoute('sales.show', $sale);
+
+        $sale->refresh();
+        $this->assertSame(Sale::STATUS_POSTED, $sale->status);
+        $this->assertSame(2, $good->fresh()->stock_quantity);
+        $this->assertDatabaseHas('account_balance', [
+            'account_id' => $account->account_id,
+            'current_balance' => 2000.10,
+        ]);
+
+        $this->get(route('sales.invoice', $sale))->assertOk();
+        $this->get(route('finance.index'))->assertForbidden();
+        $this->get(route('purchases.index'))->assertForbidden();
+        $this->get(route('products.index'))->assertForbidden();
+    }
+
     public function test_goods_only_sale_posts_stock_and_provides_invoice(): void
     {
         $owner = $this->owner();

@@ -54,6 +54,14 @@
             const isOpen = primaryNavigation.classList.toggle('is-open');
             menuToggle.setAttribute('aria-expanded', String(isOpen));
         });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape' || !primaryNavigation?.classList.contains('is-open') || document.querySelector('dialog[open]')) return;
+
+            primaryNavigation.classList.remove('is-open');
+            menuToggle.setAttribute('aria-expanded', 'false');
+            menuToggle.focus();
+        });
     </script>
 
 </body>
