@@ -62,7 +62,7 @@
         <h2>Posting Pembelian</h2>
         <p>Posting akan menambah stok barang dan mencatat pembayaran dari akun yang dipilih.</p>
         <div class="detail-action-form">
-            <form method="POST" action="{{ route('purchases.submit', $purchase->purchase_id) }}">
+            <form method="POST" action="{{ route('purchases.submit', $purchase->purchase_id) }}" data-confirm-title="Posting pembelian?" data-confirm-message="Stok barang akan bertambah dan pembayaran dicatat dari akun yang dipilih. Tindakan ini tidak bisa diulang." data-confirm-action="Ya, posting pembelian">
                 @csrf
                 <div class="form-group">
                     <label for="payment_account_id">Bayar dari akun</label>
@@ -75,11 +75,11 @@
                         @endforeach
                     </select>
                 </div>
-                <button class="btn" type="submit" @disabled($paymentAccounts->isEmpty()) onclick="return confirm('Ajukan pembelian ini?')">Ajukan dan Posting Pembelian</button>
+                <button class="btn" type="submit" @disabled($paymentAccounts->isEmpty())>Ajukan dan Posting Pembelian</button>
             </form>
-            <form method="POST" action="{{ route('purchases.cancel', $purchase->purchase_id) }}">
+            <form method="POST" action="{{ route('purchases.cancel', $purchase->purchase_id) }}" data-confirm-title="Batalkan draft pembelian?" data-confirm-message="Draft ini akan dibatalkan dan tidak dapat diposting." data-confirm-action="Ya, batalkan draft" data-confirm-tone="danger">
                 @csrf
-                <button class="btn btn-danger" type="submit" onclick="return confirm('Batalkan pembelian ini?')">Batalkan Draft</button>
+                <button class="btn btn-danger" type="submit">Batalkan Draft</button>
             </form>
         </div>
         @if($paymentAccounts->isEmpty())

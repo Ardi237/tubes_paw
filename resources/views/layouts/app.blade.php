@@ -40,7 +40,11 @@
 
     </div>
 
+    @include('partials.confirm-dialog')
+
     @stack('scripts')
+
+    <script src="{{ asset('js/confirm-dialog.js') }}" defer></script>
 
     <script>
         const menuToggle = document.querySelector('.menu-toggle');

@@ -59,7 +59,7 @@
                                 <a href="{{ route('suppliers.show', $supplier->supplier_id) }}" class="btn btn-secondary btn-sm">Detail</a>
                                 <a href="{{ route('suppliers.edit', $supplier->supplier_id) }}" class="btn btn-secondary btn-sm">Edit</a>
                                 @if($supplier->is_active)
-                                    <form method="POST" action="{{ route('suppliers.destroy', $supplier->supplier_id) }}" onsubmit="return confirm('Nonaktifkan supplier ini?')">
+                                    <form method="POST" action="{{ route('suppliers.destroy', $supplier->supplier_id) }}" data-confirm-title="Nonaktifkan supplier?" data-confirm-message="{{ $supplier->supplier_name }} tidak dapat dipilih untuk pembelian baru. Riwayatnya tetap tersimpan." data-confirm-action="Ya, nonaktifkan" data-confirm-tone="danger">
                                         @csrf
                                         @method('DELETE')
                                         <button class="btn btn-danger btn-sm" type="submit">Nonaktifkan</button>

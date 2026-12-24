@@ -69,13 +69,13 @@
         <section class="detail-section">
         <h2>Reversal Transaksi</h2>
         <p>Reversal membuat transaksi lawan. Transaksi asli tetap tersimpan.</p>
-        <form method="POST" action="{{ route('finance.transactions.reverse', $transaction) }}">
+        <form method="POST" action="{{ route('finance.transactions.reverse', $transaction) }}" data-confirm-title="Buat reversal transaksi?" data-confirm-message="Transaksi lawan akan dicatat dan saldo diperbarui. Transaksi asli tetap tersimpan." data-confirm-action="Ya, buat reversal" data-confirm-tone="danger">
             @csrf
             <div class="form-group">
                 <label for="reason">Alasan reversal</label>
                 <textarea id="reason" name="reason" required minlength="5">{{ old('reason') }}</textarea>
             </div>
-            <button class="btn btn-danger" type="submit" onclick="return confirm('Buat reversal untuk transaksi ini?')">Buat Reversal</button>
+            <button class="btn btn-danger" type="submit">Buat Reversal</button>
         </form>
         </section>
     @else

@@ -75,7 +75,7 @@
                                 <a href="{{ route('products.show', $product->product_id) }}" class="btn btn-secondary btn-sm">Detail</a>
                                 <a href="{{ route('products.edit', $product->product_id) }}" class="btn btn-secondary btn-sm">Edit</a>
                                 @if($product->is_active)
-                                    <form method="POST" action="{{ route('products.destroy', $product->product_id) }}" onsubmit="return confirm('Nonaktifkan produk ini?')">
+                                    <form method="POST" action="{{ route('products.destroy', $product->product_id) }}" data-confirm-title="Nonaktifkan produk?" data-confirm-message="{{ $product->product_name }} tidak dapat dipilih untuk transaksi baru. Riwayatnya tetap tersimpan." data-confirm-action="Ya, nonaktifkan" data-confirm-tone="danger">
                                         @csrf
                                         @method('DELETE')
                                         <button class="btn btn-danger btn-sm" type="submit">Nonaktifkan</button>

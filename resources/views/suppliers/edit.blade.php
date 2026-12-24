@@ -70,7 +70,7 @@
                         <td>{{ $item->is_active ? 'Aktif' : 'Nonaktif' }}</td>
                         <td>
                             @if($item->is_active && $supplier->is_active)
-                                <form method="POST" action="{{ route('suppliers.goods.destroy', [$supplier->supplier_id, $item->goods_supplier_id]) }}" onsubmit="return confirm('Lepaskan barang dari supplier ini?')">
+                                <form method="POST" action="{{ route('suppliers.goods.destroy', [$supplier->supplier_id, $item->goods_supplier_id]) }}" data-confirm-title="Lepaskan barang dari supplier?" data-confirm-message="{{ $item->good->product->product_name ?? 'Barang ini' }} tidak dapat dibeli lagi melalui supplier ini. Riwayatnya tetap tersimpan." data-confirm-action="Ya, lepaskan barang" data-confirm-tone="danger">
                                     @csrf
                                     @method('DELETE')
                                     <button class="btn btn-danger">Nonaktifkan</button>

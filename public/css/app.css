@@ -940,6 +940,54 @@ button:focus-visible {
     font-size: var(--text-sm);
 }
 
+/* Shared confirmation dialog */
+
+.confirm-dialog {
+    width: min(460px, calc(100% - 32px));
+    max-height: calc(100vh - 32px);
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--white);
+    color: var(--text);
+    box-shadow: 0 18px 48px rgba(23, 33, 43, .2);
+}
+
+.confirm-dialog::backdrop {
+    background: rgba(23, 33, 43, .52);
+}
+
+.confirm-dialog-content {
+    padding: var(--space-6);
+}
+
+.confirm-dialog-content h2 {
+    margin-bottom: var(--space-3);
+}
+
+.confirm-dialog-content p {
+    color: var(--muted);
+}
+
+.confirm-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+}
+
+@media (max-width: 480px) {
+    .confirm-dialog-content {
+        padding: var(--space-4);
+    }
+
+    .confirm-dialog-actions .btn {
+        flex: 1 1 120px;
+    }
+}
+
 .btn-block {
     width: 100%;
 }

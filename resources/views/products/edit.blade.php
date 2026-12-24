@@ -85,7 +85,7 @@
                         <div class="form-actions"><button class="btn" type="submit">Perbarui Varian</button></div>
                     </form>
                     @if($variant->is_active)
-                        <form method="POST" action="{{ route('products.variants.destroy', [$product->product_id, $variant->service_variant_id]) }}" class="inline-form" onsubmit="return confirm('Nonaktifkan varian ini?')">
+                        <form method="POST" action="{{ route('products.variants.destroy', [$product->product_id, $variant->service_variant_id]) }}" class="inline-form" data-confirm-title="Nonaktifkan varian jasa?" data-confirm-message="{{ $variant->variant_name }} tidak dapat dipilih untuk penjualan baru. Riwayatnya tetap tersimpan." data-confirm-action="Ya, nonaktifkan" data-confirm-tone="danger">
                             @csrf
                             @method('DELETE')
                             <button class="btn btn-danger" type="submit">Nonaktifkan</button>
