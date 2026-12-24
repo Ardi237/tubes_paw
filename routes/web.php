@@ -8,6 +8,7 @@ use App\Http\Controllers\FinanceOverviewController;
 use App\Http\Controllers\FinanceTransactionController;
 use App\Http\Controllers\InventoryReportController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PurchasePriceHistoryController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\ServiceVariantController;
@@ -81,6 +82,8 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/finance/categories/{transactionCategory}/deactivate', [FinanceCategoryController::class, 'deactivate'])
             ->name('finance.categories.deactivate');
 
+        Route::get('/products/purchase-history', [PurchasePriceHistoryController::class, 'index'])
+            ->name('products.purchase-history');
         Route::resource('products', ProductController::class);
 
         Route::post('/products/{product}/variants', [ServiceVariantController::class, 'store'])

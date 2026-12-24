@@ -32,7 +32,10 @@
 
 @if($product->product_type === 'goods')
     <div class="card">
-        <h2>Stok Barang</h2>
+        <div class="page-header">
+            <h2>Stok Barang</h2>
+            <a href="{{ route('products.purchase-history', ['product_id' => $product->product_id]) }}" class="btn btn-secondary">Histori Harga Beli</a>
+        </div>
         <div class="table-responsive">
             <table class="data-table">
                 <thead><tr><th>Stok Saat Ini</th><th>Stok Minimum</th><th>Harga Modal Rata-rata</th><th>Status Barang</th></tr></thead>

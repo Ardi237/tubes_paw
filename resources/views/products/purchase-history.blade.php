@@ -1,0 +1,97 @@
+@extends('layouts.app')
+
+@section('title', 'Histori Harga Beli')
+
+@section('content')
+<div class="page-header">
+    <div>
+        <h1>Histori Harga Beli</h1>
+        <p>Perbandingan harga dari pembelian yang sudah diposting.</p>
+    </div>
+    <a href="{{ $filters['product_id'] ? route('products.show', $filters['product_id']) : route('products.index') }}" class="btn btn-secondary">Kembali</a>
+</div>
+
+<div class="card">
+    <form method="GET" action="{{ route('products.purchase-history') }}" class="filter-form">
+        <div class="form-group">
+            <label for="product_id">Barang</label>
+            <select id="product_id" name="product_id">
+                <option value="">Semua barang</option>
+                @foreach($products as $product)
+                    <option value="{{ $product->product_id }}" @selected($filters['product_id'] === (int) $product->product_id)>
+                        {{ $product->product_code }} — {{ $product->product_name }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="supplier_id">Supplier</label>
+            <select id="supplier_id" name="supplier_id">
+                <option value="">Semua supplier</option>
+                @foreach($suppliers as $supplier)
+                    <option value="{{ $supplier->supplier_id }}" @selected($filters['supplier_id'] === (int) $supplier->supplier_id)>
+                        {{ $supplier->supplier_name }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="start_date">Dari tanggal</label>
+            <input id="start_date" type="date" name="start_date" value="{{ $filters['start_date'] }}">
+        </div>
+        <div class="form-group">
+            <label for="end_date">Sampai tanggal</label>
+            <input id="end_date" type="date" name="end_date" value="{{ $filters['end_date'] }}">
+        </div>
+        <button type="submit" class="btn">Tampilkan</button>
+        <a href="{{ route('products.purchase-history') }}" class="btn btn-secondary">Reset</a>
+    </form>
+
+    <p>Harga beli adalah harga per satuan pembelian supplier. Harga per satuan dasar = harga beli ÷ konversi, ditampilkan hingga 4 angka desimal. Contoh: 1 rim = 500 lembar, maka satuan dasar adalah lembar.</p>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Tanggal</th>
+                    <th>Nomor Pembelian</th>
+                    <th>Barang</th>
+                    <th>Supplier</th>
+                    <th>Jumlah Dibeli</th>
+                    <th>Konversi</th>
+                    <th>Jumlah Satuan Dasar</th>
+                    <th>Harga Beli / Satuan Supplier</th>
+                    <th>Harga / Satuan Dasar</th>
+                    <th>Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($history as $item)
+                    <tr>
+                        <td>{{ $item->purchase_date }}</td>
+                        <td><a class="text-link" href="{{ route('purchases.show', $item->purchase_id) }}">{{ $item->purchase_number }}</a></td>
+                        <td><a class="text-link" href="{{ route('products.show', $item->product_id) }}">{{ $item->product_name }}</a></td>
+                        <td><a class="text-link" href="{{ route('suppliers.show', $item->supplier_id) }}">{{ $item->supplier_name }}</a></td>
+                        <td>{{ $item->quantity }}</td>
+                        <td>{{ $item->conversion_quantity }}</td>
+                        <td>{{ $item->quantity * $item->conversion_quantity }}</td>
+                        <td>Rp {{ number_format((float) $item->purchase_price, 2, ',', '.') }}</td>
+                        <td>
+                            @if($item->conversion_quantity > 0)
+                                Rp {{ number_format((float) $item->purchase_price / $item->conversion_quantity, 4, ',', '.') }}
+                            @else
+                                -
+                            @endif
+                        </td>
+                        <td>Rp {{ number_format((float) $item->subtotal, 2, ',', '.') }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="10" class="empty-state">Belum ada pembelian posted yang cocok dengan filter.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{{ $history->links() }}
+@endsection
