@@ -36,6 +36,18 @@ class SupplierController extends Controller
         return view('suppliers.create');
     }
 
+    public function show(Supplier $supplier)
+    {
+        $supplier->load('goodsSuppliers.good.product');
+        $recentPurchases = $supplier->purchases()
+            ->orderByDesc('purchase_date')
+            ->orderByDesc('purchase_id')
+            ->limit(5)
+            ->get();
+
+        return view('suppliers.show', compact('supplier', 'recentPurchases'));
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([

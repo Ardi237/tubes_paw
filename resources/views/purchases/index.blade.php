@@ -9,6 +9,12 @@
 
     <h2>Manajemen Pembelian</h2>
 
+    @if($selectedSupplier)
+        <p>Riwayat pembelian dari <strong>{{ $selectedSupplier->supplier_name }}</strong>.</p>
+        <a href="{{ route('suppliers.show', $selectedSupplier) }}" class="btn btn-secondary">Kembali ke Supplier</a>
+        <a href="{{ route('purchases.index') }}" class="btn btn-secondary">Semua Pembelian</a>
+    @endif
+
     <p>
         Catat dan kelola pembelian barang dari supplier.
     </p>

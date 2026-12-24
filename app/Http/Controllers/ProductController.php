@@ -40,6 +40,16 @@ class ProductController extends Controller
         return view('products.create');
     }
 
+    public function show(Product $product)
+    {
+        $product->load([
+            'goods.goodsSuppliers.supplier',
+            'service.serviceVariants',
+        ]);
+
+        return view('products.show', compact('product'));
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([

@@ -74,6 +74,11 @@
                     <td>
                         <div class="actions">
 
+                            <a href="{{ route('suppliers.show', $supplier->supplier_id) }}"
+                               class="btn btn-secondary">
+                                Detail
+                            </a>
+
                             <a href="{{ route('suppliers.edit', $supplier->supplier_id) }}"
                                class="btn">
                                 Edit

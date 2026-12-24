@@ -32,4 +32,9 @@ class Supplier extends Model
     {
         return $this->hasMany(GoodsSupplier::class, 'supplier_id', 'supplier_id');
     }
+
+    public function purchases(): HasMany
+    {
+        return $this->hasMany(Purchase::class, 'supplier_id', 'supplier_id');
+    }
 }

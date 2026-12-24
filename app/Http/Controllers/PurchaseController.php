@@ -18,13 +18,22 @@ class PurchaseController extends Controller
         protected PurchaseService $purchaseService
     ) {}
 
-    public function index()
+    public function index(Request $request)
     {
-        $purchases = Purchase::with(['supplier', 'user'])
-            ->orderByDesc('purchase_date')
-            ->paginate(10);
+        $validated = $request->validate([
+            'supplier_id' => ['nullable', 'integer', 'exists:suppliers,supplier_id'],
+        ]);
+        $selectedSupplier = isset($validated['supplier_id'])
+            ? Supplier::findOrFail($validated['supplier_id'])
+            : null;
 
-        return view('purchases.index', compact('purchases'));
+        $purchases = Purchase::with(['supplier', 'user'])
+            ->when($selectedSupplier, fn ($query) => $query->where('supplier_id', $selectedSupplier->supplier_id))
+            ->orderByDesc('purchase_date')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('purchases.index', compact('purchases', 'selectedSupplier'));
     }
 
     public function create()

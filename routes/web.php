@@ -81,8 +81,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/finance/categories/{transactionCategory}/deactivate', [FinanceCategoryController::class, 'deactivate'])
             ->name('finance.categories.deactivate');
 
-        Route::resource('products', ProductController::class)
-            ->except(['show']);
+        Route::resource('products', ProductController::class);
 
         Route::post('/products/{product}/variants', [ServiceVariantController::class, 'store'])
             ->name('products.variants.store');
@@ -91,8 +90,7 @@ Route::middleware('auth')->group(function (): void {
         Route::delete('/products/{product}/variants/{variantId}', [ServiceVariantController::class, 'destroy'])
             ->name('products.variants.destroy');
 
-        Route::resource('suppliers', SupplierController::class)
-            ->except(['show']);
+        Route::resource('suppliers', SupplierController::class);
         Route::post('/suppliers/{supplier}/goods', [SupplierController::class, 'storeGood'])
             ->name('suppliers.goods.store');
         Route::delete('/suppliers/{supplier}/goods/{goodsSupplier}', [SupplierController::class, 'destroyGood'])

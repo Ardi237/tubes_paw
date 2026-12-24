@@ -86,6 +86,11 @@
                     <td>
                         <div class="actions">
 
+                            <a href="{{ route('products.show', $product->product_id) }}"
+                               class="btn btn-secondary">
+                                Detail
+                            </a>
+
                             <a href="{{ route('products.edit', $product->product_id) }}"
                                class="btn">
                                 Edit
