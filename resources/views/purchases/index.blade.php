@@ -22,6 +22,7 @@
     <a href="{{ route('purchases.create') }}" class="btn">
         + Input Pembelian
     </a>
+    <a href="{{ route('purchases.report') }}" class="btn btn-secondary">Laporan Pembelian</a>
 
     <div class="table-responsive">
     <table>

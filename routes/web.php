@@ -10,6 +10,7 @@ use App\Http\Controllers\InventoryReportController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchasePriceHistoryController;
 use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\PurchaseReportController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\ServiceVariantController;
 use App\Http\Controllers\SupplierController;
@@ -103,6 +104,10 @@ Route::middleware('auth')->group(function (): void {
             ->name('purchases.index');
         Route::get('/purchases/create', [PurchaseController::class, 'create'])
             ->name('purchases.create');
+        Route::get('/purchases/report', [PurchaseReportController::class, 'index'])
+            ->name('purchases.report');
+        Route::get('/purchases/report/export', [PurchaseReportController::class, 'export'])
+            ->name('purchases.report-export');
         Route::post('/purchases', [PurchaseController::class, 'store'])
             ->name('purchases.store');
         Route::get('/purchases/{purchase}', [PurchaseController::class, 'show'])
