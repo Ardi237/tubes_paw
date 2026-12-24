@@ -638,6 +638,222 @@ small {
     border-color: var(--danger);
 }
 
+/* Transaction forms and detail pages */
+
+.transaction-form {
+    max-width: 1100px;
+}
+
+.form-section + .form-section {
+    margin-top: var(--space-6);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--border);
+}
+
+.form-section-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
+}
+
+.form-section-heading h2 {
+    margin: 0;
+}
+
+.form-section-heading p,
+.form-hint {
+    color: var(--muted);
+    font-size: var(--text-sm);
+}
+
+.form-hint {
+    display: block;
+    margin-top: var(--space-1);
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+}
+
+.form-grid .form-group {
+    margin: 0;
+}
+
+.form-field-wide {
+    grid-column: 1 / -1;
+}
+
+.checkbox-field {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 600;
+}
+
+.checkbox-field input[type="checkbox"] {
+    width: auto;
+    margin: 0;
+}
+
+.form-row-list {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.form-item-row {
+    display: grid;
+    gap: var(--space-3);
+    align-items: end;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: #fafbfc;
+}
+
+.form-item-row .form-group {
+    min-width: 0;
+    margin: 0;
+}
+
+.form-item-row .btn {
+    white-space: nowrap;
+}
+
+.sale-row {
+    grid-template-columns: minmax(240px, 2fr) minmax(100px, .6fr) minmax(130px, .8fr) auto;
+}
+
+.purchase-row {
+    grid-template-columns: minmax(240px, 2fr) minmax(110px, .6fr) minmax(180px, 1fr) auto;
+}
+
+.purchase-row .row-subtotal {
+    grid-column: 1 / -1;
+    color: var(--muted);
+    font-size: var(--text-sm);
+}
+
+.purchase-row .row-subtotal strong {
+    color: var(--text);
+}
+
+.form-summary {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-1);
+    margin-top: var(--space-6);
+    padding: var(--space-4) 0;
+    border-top: 1px solid var(--border);
+}
+
+.form-summary strong {
+    color: var(--primary);
+    font-size: var(--text-xl);
+    font-variant-numeric: tabular-nums;
+}
+
+.form-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+}
+
+.detail-card {
+    max-width: 1100px;
+}
+
+.detail-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-5);
+    margin: 0;
+}
+
+.detail-meta dt {
+    color: var(--muted);
+    font-size: var(--text-sm);
+}
+
+.detail-meta dd {
+    margin: var(--space-1) 0 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.detail-section {
+    margin-top: var(--space-6);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--border);
+}
+
+.detail-section h2 {
+    margin-bottom: var(--space-4);
+}
+
+.detail-note {
+    margin-top: var(--space-5);
+    color: var(--muted);
+}
+
+.detail-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+    padding: var(--space-4) 0 0;
+    border-top: 1px solid var(--border);
+}
+
+.detail-total strong {
+    color: var(--primary);
+    font-size: var(--text-xl);
+    font-variant-numeric: tabular-nums;
+}
+
+.detail-action-card {
+    max-width: 1100px;
+    margin-top: var(--space-5);
+}
+
+.detail-action-card > p {
+    margin-bottom: var(--space-4);
+}
+
+.detail-action-form {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.detail-action-form .form-group {
+    min-width: min(100%, 260px);
+    margin: 0;
+}
+
+.detail-action-form form .btn {
+    margin-top: var(--space-3);
+}
+
+.detail-notice {
+    margin-top: var(--space-5);
+}
+
+.cell-number {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
 .card form > label {
     display: block;
     font-weight: 600;
@@ -797,6 +1013,16 @@ button:focus-visible {
 /* Responsive */
 
 @media (max-width: 768px) {
+    .sale-row,
+    .purchase-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sale-item-field,
+    .purchase-item-field {
+        grid-column: 1 / -1;
+    }
+
     .app-layout {
         display: block;
     }
@@ -879,6 +1105,24 @@ button:focus-visible {
 }
 
 @media (max-width: 480px) {
+    .form-grid,
+    .sale-row,
+    .purchase-row {
+        grid-template-columns: 1fr;
+    }
+
+    .form-field-wide,
+    .sale-item-field,
+    .purchase-item-field,
+    .purchase-row .row-subtotal {
+        grid-column: auto;
+    }
+
+    .form-section-heading .btn,
+    .form-item-row .btn {
+        width: 100%;
+    }
+
     .list-header-actions {
         width: 100%;
     }

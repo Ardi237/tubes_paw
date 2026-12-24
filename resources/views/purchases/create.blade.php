@@ -1,19 +1,34 @@
 
+@php
+    $detailRows = old('details');
+    $detailRows = is_array($detailRows) && count($detailRows) > 0
+        ? array_values($detailRows)
+        : [['goods_supplier_id' => '', 'quantity' => 1, 'purchase_price' => '']];
+@endphp
+
 @extends('layouts.app')
 
 @section('title', 'Input Pembelian')
 
 @section('content')
 
-<div class="card">
+<div class="page-header">
+    <div>
+        <h1>Input Pembelian Barang</h1>
+        <p>Pembelian disimpan sebagai draft. Stok dan saldo berubah setelah posting.</p>
+    </div>
+    <a href="{{ route('purchases.index') }}" class="btn btn-secondary">Kembali</a>
+</div>
 
-    <h2>Input Pembelian Barang</h2>
-
-    <form method="POST" action="{{ route('purchases.store') }}">
+<form method="POST" action="{{ route('purchases.store') }}" class="card transaction-form">
 
         @csrf
 
-        <label>Supplier</label>
+        <section class="form-section">
+            <div class="form-section-heading"><div><h2>Informasi Pembelian</h2><p>Pilih supplier dan tanggal pembelian.</p></div></div>
+            <div class="form-grid">
+        <div class="form-group">
+        <label for="supplier_id">Supplier</label>
 
         <select name="supplier_id" id="supplier_id" required>
 
@@ -21,37 +36,48 @@
 
             @foreach($suppliers as $supplier)
 
-                <option value="{{ $supplier->supplier_id }}">
+                <option value="{{ $supplier->supplier_id }}" @selected(old('supplier_id') == $supplier->supplier_id)>
                     {{ $supplier->supplier_name }}
                 </option>
 
             @endforeach
 
         </select>
+        </div>
 
-        <label>Tanggal Pembelian</label>
+        <div class="form-group">
+        <label for="purchase_date">Tanggal Pembelian</label>
 
-        <input type="datetime-local"
+        <input id="purchase_date" type="datetime-local"
                name="purchase_date"
                value="{{ old('purchase_date', now()->format('Y-m-d\TH:i')) }}"
                required>
+        </div>
 
-        <label>Catatan</label>
+        <div class="form-group form-field-wide">
+        <label for="purchase_notes">Catatan</label>
 
-        <textarea name="notes"
-                  placeholder="Catatan pembelian (opsional)"></textarea>
+        <textarea id="purchase_notes" name="notes"
+                  placeholder="Catatan pembelian (opsional)">{{ old('notes') }}</textarea>
+        </div>
+            </div>
+        </section>
 
-        <hr>
+        <section class="form-section">
+            <div class="form-section-heading">
+                <div><h2>Detail Barang</h2><p>Pilih barang yang terhubung dengan supplier di atas.</p></div>
+                <button type="button" id="add_item" class="btn btn-secondary">Tambah Barang</button>
+            </div>
 
-        <h3>Detail Barang</h3>
+        <div id="purchase_items" class="form-row-list">
 
-        <div id="purchase_items">
+            @foreach($detailRows as $index => $row)
+            <div class="purchase-row form-item-row">
 
-            <div class="purchase-row card">
+                <div class="form-group purchase-item-field">
+                <label for="purchase-item-{{ $index }}">Barang Supplier</label>
 
-                <label>Pilih Barang Supplier</label>
-
-                <select name="details[0][goods_supplier_id]"
+                <select id="purchase-item-{{ $index }}" name="details[{{ $index }}][goods_supplier_id]"
                         class="mapping-select"
                         required>
 
@@ -64,6 +90,7 @@
                             data-supplier-id="{{ $mapping->supplier_id }}"
                             data-price="{{ $mapping->purchase_price }}"
                             data-minimum="{{ $mapping->minimum_order_quantity }}"
+                            @selected(($row['goods_supplier_id'] ?? '') == $mapping->goods_supplier_id)
                         >
                             {{ $mapping->good->product->product_name }}
                             -
@@ -74,67 +101,67 @@
                     @endforeach
 
                 </select>
+                </div>
 
-                <label>Jumlah Pembelian</label>
+                <div class="form-group">
+                <label for="purchase-quantity-{{ $index }}">Jumlah Pembelian</label>
 
-                <input type="number"
-                       name="details[0][quantity]"
+                <input id="purchase-quantity-{{ $index }}" type="number"
+                       name="details[{{ $index }}][quantity]"
                        class="quantity-input"
                        min="1"
-                       value="1"
+                       value="{{ $row['quantity'] ?? 1 }}"
                        required>
+                </div>
 
-                <label>Harga Beli per Satuan Supplier</label>
+                <div class="form-group">
+                <label for="purchase-price-{{ $index }}">Harga Beli per Satuan Supplier</label>
 
-                <input type="number"
-                       name="details[0][purchase_price]"
+                <input id="purchase-price-{{ $index }}" type="number"
+                       name="details[{{ $index }}][purchase_price]"
                        class="price-input"
                        min="0"
                        step="0.01"
+                       value="{{ $row['purchase_price'] ?? '' }}"
                        placeholder="Kosongkan untuk memakai harga supplier">
+                </div>
 
-                <p>
+                <button type="button"
+                        class="btn btn-secondary remove-row">
+                    Hapus Barang
+                </button>
+
+                <p class="row-subtotal">
                     Subtotal:
                     <strong class="subtotal">Rp 0</strong>
                 </p>
 
-                <button type="button"
-                        class="btn btn-danger remove-row">
-                    Hapus Barang
-                </button>
-
             </div>
+            @endforeach
 
         </div>
 
-        <button type="button" id="add_item" class="btn btn-secondary">
-            + Tambah Barang
-        </button>
+        </section>
 
-        <hr>
+        <div class="form-summary">
+            <small>Total Pembelian:</small>
+            <strong id="grand_total">Rp 0</strong>
+            <small>Total resmi dihitung ulang saat draft disimpan.</small>
+        </div>
 
-        <h3>Total Pembelian: <span id="grand_total">Rp 0</span></h3>
+        <div class="form-actions">
+            <button type="submit" class="btn">Simpan Draft Pembelian</button>
+            <a href="{{ route('purchases.index') }}" class="btn btn-secondary">Batal</a>
+        </div>
+</form>
 
-        <br>
-
-        <button type="submit" class="btn">
-            Simpan Draft Pembelian
-        </button>
-
-        <a href="{{ route('purchases.index') }}" class="btn btn-secondary">
-            Kembali
-        </a>
-
-    </form>
-
-</div>
-
+@push('scripts')
 <script>
     const purchaseItems = document.getElementById('purchase_items');
     const supplierSelect = document.getElementById('supplier_id');
     const addButton = document.getElementById('add_item');
 
-    let rowIndex = 1;
+    let rowIndex = {{ count($detailRows) }};
 
     function filterSupplierOptions() {
 
@@ -205,10 +232,20 @@
 
         newRow.querySelectorAll('input').forEach(input => {
             input.value = input.classList.contains('quantity-input') ? 1 : '';
-            input.name = input.name.replace(
+        });
+
+        newRow.querySelectorAll('[name]').forEach(field => {
+            field.name = field.name.replace(
                 /details\[\d+\]/,
                 'details[' + rowIndex + ']'
             );
+        });
+
+        newRow.querySelectorAll('[id]').forEach(field => {
+            field.id = field.id.replace(/-\d+$/, '-' + rowIndex);
+        });
+        newRow.querySelectorAll('label[for]').forEach(label => {
+            label.htmlFor = label.htmlFor.replace(/-\d+$/, '-' + rowIndex);
         });
 
         newRow.querySelector('.mapping-select').value = '';
@@ -254,5 +291,6 @@
     filterSupplierOptions();
     calculateTotal();
 </script>
+@endpush
 
 @endsection

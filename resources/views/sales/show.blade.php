@@ -16,124 +16,102 @@
     </div>
 </div>
 
-<div class="card">
-    <div class="stats-grid">
-        <div>
-            <small>Tanggal</small>
-            <strong style="display:block;">{{ $sale->sales_date->format('d-m-Y H:i') }}</strong>
-        </div>
-        <div>
-            <small>Petugas</small>
-            <strong style="display:block;">{{ $sale->user->username }}</strong>
-        </div>
-        <div>
-            <small>Status</small>
-            <div><x-ui.status :value="$sale->status" /></div>
-        </div>
-    </div>
+<div class="card detail-card">
+    <dl class="detail-meta">
+        <div><dt>Tanggal</dt><dd>{{ $sale->sales_date->format('d-m-Y H:i') }}</dd></div>
+        <div><dt>Petugas</dt><dd>{{ $sale->user->username }}</dd></div>
+        <div><dt>Status</dt><dd><x-ui.status :value="$sale->status" /></dd></div>
+    </dl>
+    <p class="detail-note"><strong>Keterangan:</strong> {{ $sale->description ?: '—' }}</p>
 
-    <p><strong>Keterangan:</strong> {{ $sale->description ?: '-' }}</p>
-
-    <div class="table-responsive">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>No.</th>
-                    <th>Jenis</th>
-                    <th>Item</th>
-                    <th>Jumlah</th>
-                    <th>Harga</th>
-                    <th>Diskon</th>
-                    <th>Subtotal</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach($sale->details as $detail)
+    <section class="detail-section">
+        <h2>Item Penjualan</h2>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
                     <tr>
-                        <td>{{ $loop->iteration }}</td>
-                        @if($detail->saleGood)
-                            <td>Barang</td>
-                            <td>{{ $detail->saleGood->good->product->product_name }}</td>
-                        @else
-                            <td>Jasa</td>
-                            <td>
-                                {{ $detail->saleService->serviceVariant->service->product->product_name }}
-                                — {{ $detail->saleService->serviceVariant->variant_name }}
-                            </td>
-                        @endif
-                        <td>{{ $detail->quantity }}</td>
-                        <td>Rp {{ number_format((float) $detail->unit_price, 2, ',', '.') }}</td>
-                        <td>Rp {{ number_format((float) $detail->discount_amount, 2, ',', '.') }}</td>
-                        <td>Rp {{ number_format((float) $detail->subtotal, 2, ',', '.') }}</td>
+                        <th scope="col">No.</th>
+                        <th scope="col">Jenis</th>
+                        <th scope="col">Item</th>
+                        <th scope="col">Jumlah</th>
+                        <th scope="col">Harga</th>
+                        <th scope="col">Diskon</th>
+                        <th scope="col">Subtotal</th>
                     </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
+                </thead>
+                <tbody>
+                    @foreach($sale->details as $detail)
+                        <tr>
+                            <td>{{ $loop->iteration }}</td>
+                            @if($detail->saleGood)
+                                <td>Barang</td>
+                                <td>{{ $detail->saleGood->good->product->product_name }}</td>
+                            @else
+                                <td>Jasa</td>
+                                <td>{{ $detail->saleService->serviceVariant->service->product->product_name }} — {{ $detail->saleService->serviceVariant->variant_name }}</td>
+                            @endif
+                            <td>{{ $detail->quantity }}</td>
+                            <td class="cell-number">Rp {{ number_format((float) $detail->unit_price, 2, ',', '.') }}</td>
+                            <td class="cell-number">Rp {{ number_format((float) $detail->discount_amount, 2, ',', '.') }}</td>
+                            <td class="cell-number">Rp {{ number_format((float) $detail->subtotal, 2, ',', '.') }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        <div class="detail-total"><span>Total Penjualan</span><strong>Rp {{ number_format((float) $sale->total_amount, 2, ',', '.') }}</strong></div>
+    </section>
+</div>
 
-    <h2 style="margin-top: 20px;">
-        Total: Rp {{ number_format((float) $sale->total_amount, 2, ',', '.') }}
-    </h2>
-
-    @if($sale->status === 'draft')
-        <p>Draft ini belum memengaruhi stok atau saldo akun.</p>
-        <div class="actions" style="margin-top: 16px; align-items: flex-end;">
+@if($sale->status === 'draft')
+    <div class="card detail-action-card">
+        <h2>Posting Penjualan</h2>
+        <p>Draft ini belum memengaruhi stok atau saldo akun. Posting akan mengurangi stok barang dan mencatat pembayaran. Jasa tidak mengubah stok.</p>
+        <div class="detail-action-form">
             <form method="POST" action="{{ route('sales.submit', $sale) }}">
                 @csrf
-                <div class="form-group" style="margin-bottom: 10px; min-width: 260px;">
+                <div class="form-group">
                     <label for="payment_account_id">Terima pembayaran ke akun</label>
                     <select id="payment_account_id" name="payment_account_id" required>
                         <option value="">Pilih akun penerimaan</option>
                         @foreach($paymentAccounts as $account)
-                            <option value="{{ $account->account_id }}" @selected(old('payment_account_id') == $account->account_id)>
-                                {{ $account->account_name }}
-                            </option>
+                            <option value="{{ $account->account_id }}" @selected(old('payment_account_id') == $account->account_id)>{{ $account->account_name }}</option>
                         @endforeach
                     </select>
                 </div>
-                <button
-                    type="submit"
-                    class="btn btn-primary"
-                    @disabled($paymentAccounts->isEmpty())
-                    onclick="return confirm('Posting penjualan ini? Stok dan saldo akan diperbarui.')"
-                >
-                    Ajukan dan Posting
-                </button>
+                <button type="submit" class="btn" @disabled($paymentAccounts->isEmpty()) onclick="return confirm('Posting penjualan ini? Stok dan saldo akan diperbarui.')">Ajukan dan Posting</button>
             </form>
-
             <form method="POST" action="{{ route('sales.cancel', $sale) }}">
                 @csrf
-                <button type="submit" class="btn btn-danger" onclick="return confirm('Batalkan draft penjualan ini?')">
-                    Batalkan Draft
-                </button>
+                <button type="submit" class="btn btn-danger" onclick="return confirm('Batalkan draft penjualan ini?')">Batalkan Draft</button>
             </form>
         </div>
-
         @if($paymentAccounts->isEmpty())
             <p class="text-danger">Belum ada akun penerimaan aktif yang memiliki saldo.</p>
         @endif
-    @elseif($sale->status === 'cancelled')
-        <p>Penjualan ini telah dibatalkan. Detail disimpan sebagai riwayat.</p>
-    @elseif($sale->status === 'submitted')
-        <p>Penjualan sedang menunggu proses posting.</p>
-    @elseif($sale->status === 'posted')
+    </div>
+@elseif($sale->status === 'cancelled')
+    <div class="card detail-action-card"><p>Penjualan ini telah dibatalkan. Detail disimpan sebagai riwayat.</p></div>
+@elseif($sale->status === 'submitted')
+    <div class="card detail-action-card"><p>Penjualan sedang menunggu proses posting.</p></div>
+@elseif($sale->status === 'posted')
+    <div class="card detail-action-card">
+        <h2>Pencatatan Selesai</h2>
         <p>Penjualan sudah diposting ke stok dan keuangan.</p>
-        @if($sale->paymentAccount)
-            <p><strong>Akun penerimaan:</strong> {{ $sale->paymentAccount->account_name }}</p>
-        @endif
-        @if($sale->transaction && auth()->user()->hak_akses === 'owner')
-            <p>
-                <strong>Transaksi:</strong>
-                <a class="text-link" href="{{ route('finance.index') }}#transaction-{{ $sale->transaction_id }}">
-                    {{ $sale->transaction->transaction_number }}
-                </a>
-            </p>
-        @endif
-        <div class="actions" style="margin-top: 16px;">
-            <a href="{{ route('sales.invoice', $sale) }}" class="btn btn-primary" target="_blank" rel="noopener">
-                Buka Invoice dan Cetak
-            </a>
+        <dl class="detail-meta">
+            @if($sale->paymentAccount)
+                <div><dt>Akun penerimaan</dt><dd>{{ $sale->paymentAccount->account_name }}</dd></div>
+            @endif
+            @if($sale->transaction && auth()->user()->hak_akses === 'owner')
+                <div>
+                    <dt>Transaksi</dt>
+                    <dd><a class="text-link" href="{{ route('finance.transactions.show', $sale->transaction) }}">{{ $sale->transaction->transaction_number }}</a></dd>
+                </div>
+            @endif
+        </dl>
+        <div class="form-actions">
+            <a href="{{ route('sales.invoice', $sale) }}" class="btn" target="_blank" rel="noopener">Buka Invoice dan Cetak</a>
         </div>
-    @endif
-</div>
+    </div>
+@endif
 @endsection

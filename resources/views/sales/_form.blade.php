@@ -16,7 +16,7 @@
         })->all();
     }
 
-    $detailRows = $detailRows ?: [[
+    $detailRows = is_array($detailRows) && count($detailRows) > 0 ? array_values($detailRows) : [[
         'item_type' => '',
         'item_id' => '',
         'quantity' => 1,
@@ -24,12 +24,17 @@
     ]];
 @endphp
 
-<form method="POST" action="{{ $formAction }}" class="card" data-sale-form>
+<form method="POST" action="{{ $formAction }}" class="card transaction-form" data-sale-form>
     @csrf
     @if($formMethod !== 'POST')
         @method($formMethod)
     @endif
 
+    <section class="form-section">
+        <div class="form-section-heading">
+            <div><h2>Informasi Penjualan</h2><p>Isi tanggal dan keterangan sebelum menambahkan item.</p></div>
+        </div>
+    <div class="form-grid">
     <div class="form-group">
         <label for="sales_date">Tanggal Penjualan</label>
         <input
@@ -41,12 +46,15 @@
         >
     </div>
 
-    <div class="form-group">
+    <div class="form-group form-field-wide">
         <label for="description">Keterangan</label>
         <textarea id="description" name="description" placeholder="Opsional">{{ old('description', $sale->description ?? '') }}</textarea>
     </div>
+    </div>
+    </section>
 
-    <div class="page-header">
+    <section class="form-section">
+    <div class="form-section-heading">
         <div>
             <h2>Item Penjualan</h2>
             <p>Harga diambil otomatis dari data produk. Satu item tidak boleh dipilih dua kali.</p>
@@ -61,13 +69,13 @@
         </button>
     </div>
 
-    <div data-sale-rows>
+    <div class="form-row-list" data-sale-rows>
         @foreach($detailRows as $index => $row)
             @php($selectedKey = ($row['item_type'] ?? '').':'.($row['item_id'] ?? ''))
-            <div class="sale-row" data-sale-row>
+            <div class="sale-row form-item-row" data-sale-row>
                 <div class="form-group sale-item-field">
-                    <label>Barang atau Jasa</label>
-                    <select data-item-selector required>
+                    <label for="sale-item-{{ $index }}">Barang atau Jasa</label>
+                    <select id="sale-item-{{ $index }}" data-item-selector required>
                         <option value="">Pilih item</option>
                         <optgroup label="Barang">
                             @foreach($goods as $good)
@@ -98,20 +106,20 @@
                     </select>
                     <input type="hidden" name="details[{{ $index }}][item_type]" value="{{ $row['item_type'] ?? '' }}" data-item-type>
                     <input type="hidden" name="details[{{ $index }}][item_id]" value="{{ $row['item_id'] ?? '' }}" data-item-id>
-                    <small data-item-price>Harga: -</small>
+                    <small class="form-hint" data-item-price>Harga: -</small>
                 </div>
 
                 <div class="form-group">
-                    <label>Jumlah</label>
-                    <input type="number" name="details[{{ $index }}][quantity]" value="{{ $row['quantity'] ?? 1 }}" min="1" max="1000000" required data-quantity>
+                    <label for="sale-quantity-{{ $index }}">Jumlah</label>
+                    <input id="sale-quantity-{{ $index }}" type="number" name="details[{{ $index }}][quantity]" value="{{ $row['quantity'] ?? 1 }}" min="1" max="1000000" required data-quantity>
                 </div>
 
                 <div class="form-group">
-                    <label>Diskon</label>
-                    <input type="number" name="details[{{ $index }}][discount_amount]" value="{{ $row['discount_amount'] ?? 0 }}" min="0" step="0.01" data-discount>
+                    <label for="sale-discount-{{ $index }}">Diskon</label>
+                    <input id="sale-discount-{{ $index }}" type="number" name="details[{{ $index }}][discount_amount]" value="{{ $row['discount_amount'] ?? 0 }}" min="0" step="0.01" data-discount>
                 </div>
 
-                <button type="button" class="btn btn-danger sale-remove" data-remove-row>Hapus</button>
+                <button type="button" class="btn btn-secondary sale-remove" data-remove-row>Hapus</button>
             </div>
         @endforeach
     </div>
@@ -119,14 +127,15 @@
     @if($goods->isEmpty() && $serviceVariants->isEmpty())
         <p class="text-danger">Belum ada barang atau jasa aktif yang dapat dijual.</p>
     @endif
+    </section>
 
-    <div class="sale-total">
+    <div class="form-summary">
         <small>Perkiraan total</small>
         <strong data-sale-total>Rp 0,00</strong>
         <small>Total resmi dihitung ulang oleh server saat draft disimpan.</small>
     </div>
 
-    <div class="actions">
+    <div class="form-actions">
         <button type="submit" class="btn btn-primary" @disabled($goods->isEmpty() && $serviceVariants->isEmpty())>
             {{ $submitLabel }}
         </button>
@@ -135,10 +144,10 @@
 </form>
 
 <template data-sale-row-template>
-    <div class="sale-row" data-sale-row>
+    <div class="sale-row form-item-row" data-sale-row>
         <div class="form-group sale-item-field">
-            <label>Barang atau Jasa</label>
-            <select data-item-selector required>
+            <label for="sale-item-__INDEX__">Barang atau Jasa</label>
+            <select id="sale-item-__INDEX__" data-item-selector required>
                 <option value="">Pilih item</option>
                 <optgroup label="Barang">
                     @foreach($goods as $good)
@@ -157,53 +166,19 @@
             </select>
             <input type="hidden" name="details[__INDEX__][item_type]" data-item-type>
             <input type="hidden" name="details[__INDEX__][item_id]" data-item-id>
-            <small data-item-price>Harga: -</small>
+            <small class="form-hint" data-item-price>Harga: -</small>
         </div>
         <div class="form-group">
-            <label>Jumlah</label>
-            <input type="number" name="details[__INDEX__][quantity]" value="1" min="1" max="1000000" required data-quantity>
+            <label for="sale-quantity-__INDEX__">Jumlah</label>
+            <input id="sale-quantity-__INDEX__" type="number" name="details[__INDEX__][quantity]" value="1" min="1" max="1000000" required data-quantity>
         </div>
         <div class="form-group">
-            <label>Diskon</label>
-            <input type="number" name="details[__INDEX__][discount_amount]" value="0" min="0" step="0.01" data-discount>
+            <label for="sale-discount-__INDEX__">Diskon</label>
+            <input id="sale-discount-__INDEX__" type="number" name="details[__INDEX__][discount_amount]" value="0" min="0" step="0.01" data-discount>
         </div>
-        <button type="button" class="btn btn-danger sale-remove" data-remove-row>Hapus</button>
+        <button type="button" class="btn btn-secondary sale-remove" data-remove-row>Hapus</button>
     </div>
 </template>
-
-@push('styles')
-<style>
-    .sale-row {
-        display: grid;
-        grid-template-columns: minmax(260px, 2fr) minmax(100px, .6fr) minmax(130px, .8fr) auto;
-        gap: 12px;
-        align-items: end;
-        padding: 16px;
-        margin-bottom: 12px;
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        background: #f8fafc;
-    }
-    .sale-row .form-group { margin-bottom: 0; }
-    .sale-item-field small { display: block; margin-top: 6px; }
-    .sale-remove { margin-bottom: 1px; }
-    .sale-total {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        padding: 18px 0;
-    }
-    .sale-total strong { color: var(--primary); font-size: 26px; }
-    @media (max-width: 900px) {
-        .sale-row { grid-template-columns: 1fr 1fr; }
-        .sale-item-field { grid-column: 1 / -1; }
-    }
-    @media (max-width: 560px) {
-        .sale-row { grid-template-columns: 1fr; }
-        .sale-item-field { grid-column: auto; }
-    }
-</style>
-@endpush
 
 @push('scripts')
 <script>

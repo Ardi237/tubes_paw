@@ -12,6 +12,8 @@ Semua halaman Laravel memakai `public/css/app.css`. Nilai bersama ada di `:root`
 
 Halaman daftar penjualan, pembelian, produk, dan supplier memakai `<x-ui.list-header>`, `<x-ui.list-summary>`, `.list-filters`, `.list-table`, serta pagination `pagination.list`. Tampilkan aksi utama di judul halaman, filter di atas hasil, dan pesan kosong tanpa tabel. Pagination memakai URL dari paginator agar pencarian, filter, dan urutan tetap terbawa.
 
+Form transaksi memakai `.transaction-form`, `.form-section`, `.form-grid`, `.form-item-row`, `.form-summary`, dan `.form-actions`. Halaman detail memakai `.detail-card`, `.detail-meta`, `.detail-section`, dan `.detail-total`. Label field harus terhubung ke input; baris dinamis harus memberi nama dan `id` unik pada setiap item.
+
 Ukuran dasar teks tetap 15 px pada layar kecil. Fokus keyboard ditandai garis biru pada tautan, tombol, dan field. Gunakan label yang terhubung ke `id` field agar formulir tetap mudah dipakai.
 
 ## Navigasi

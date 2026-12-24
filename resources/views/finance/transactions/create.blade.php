@@ -11,9 +11,12 @@
     <a href="{{ route('finance.index') }}" class="btn btn-secondary">Kembali</a>
 </div>
 
-<form method="POST" action="{{ route('finance.transactions.store') }}" class="card" data-manual-transaction-form>
+<form method="POST" action="{{ route('finance.transactions.store') }}" class="card transaction-form" data-manual-transaction-form>
     @csrf
 
+    <section class="form-section">
+        <div class="form-section-heading"><div><h2>Informasi Transaksi</h2><p>Pilih jenis, kategori, akun, dan nominal yang akan dicatat.</p></div></div>
+        <div class="form-grid">
     <div class="form-group">
         <label for="transaction_type_id">Jenis transaksi</label>
         <select id="transaction_type_id" name="transaction_type_id" required data-transaction-type>
@@ -67,12 +70,14 @@
         <input id="amount" type="number" name="amount" value="{{ old('amount') }}" min="0.01" step="0.01" required>
     </div>
 
-    <div class="form-group">
+    <div class="form-group form-field-wide">
         <label for="description">Keterangan</label>
         <textarea id="description" name="description" placeholder="Tujuan transaksi">{{ old('description') }}</textarea>
     </div>
+        </div>
+    </section>
 
-    <div class="actions">
+    <div class="form-actions">
         <button class="btn" type="submit" @disabled($categories->isEmpty() || $accounts->isEmpty())>Posting Transaksi</button>
         <a class="btn btn-secondary" href="{{ route('finance.index') }}">Batal</a>
     </div>
