@@ -11,7 +11,7 @@
     <a href="{{ $filters['product_id'] ? route('products.show', $filters['product_id']) : route('products.index') }}" class="btn btn-secondary">Kembali</a>
 </div>
 
-<div class="card">
+<div class="card report-filter-panel">
     <form method="GET" action="{{ route('products.purchase-history') }}" class="filter-form">
         <div class="form-group">
             <label for="product_id">Barang</label>
@@ -52,12 +52,21 @@
                 <option value="price_asc" @selected($filters['sort'] === 'price_asc')>Harga beli terendah</option>
             </select>
         </div>
-        <button type="submit" class="btn">Tampilkan</button>
-        <a href="{{ route('products.purchase-history') }}" class="btn btn-secondary">Reset</a>
+        <div class="report-filter-actions">
+            <button type="submit" class="btn">Tampilkan</button>
+            <a href="{{ route('products.purchase-history') }}" class="btn btn-secondary">Reset</a>
+        </div>
     </form>
 
-    <p>Harga beli adalah harga per satuan pembelian supplier. Harga per satuan dasar = harga beli ÷ konversi, ditampilkan hingga 4 angka desimal. Contoh: 1 rim = 500 lembar, maka satuan dasar adalah lembar.</p>
+    <p class="report-note">Harga beli adalah harga per satuan pembelian supplier. Harga per satuan dasar = harga beli ÷ konversi, ditampilkan hingga 4 angka desimal. Contoh: 1 rim = 500 lembar, maka satuan dasar adalah lembar.</p>
+</div>
 
+<div class="card report-panel">
+    <div class="report-panel-header"><h2>Riwayat Harga Beli</h2><p>Hanya pembelian posted yang ditampilkan.</p></div>
+    <x-ui.list-summary :paginator="$history" name="pembelian" />
+    @if($history->isEmpty())
+        <div class="list-empty">Belum ada pembelian posted yang cocok dengan filter.</div>
+    @else
     <div class="table-responsive">
         <table class="data-table">
             <thead>
@@ -75,32 +84,32 @@
                 </tr>
             </thead>
             <tbody>
-                @forelse($history as $item)
+                @foreach($history as $item)
                     <tr>
                         <td>{{ $item->purchase_date }}</td>
                         <td><a class="text-link" href="{{ route('purchases.show', $item->purchase_id) }}">{{ $item->purchase_number }}</a></td>
                         <td><a class="text-link" href="{{ route('products.show', $item->product_id) }}">{{ $item->product_name }}</a></td>
                         <td><a class="text-link" href="{{ route('suppliers.show', $item->supplier_id) }}">{{ $item->supplier_name }}</a></td>
-                        <td>{{ $item->quantity }}</td>
-                        <td>{{ $item->conversion_quantity }}</td>
-                        <td>{{ $item->quantity * $item->conversion_quantity }}</td>
-                        <td>Rp {{ number_format((float) $item->purchase_price, 2, ',', '.') }}</td>
-                        <td>
+                        <td class="cell-number">{{ $item->quantity }}</td>
+                        <td class="cell-number">{{ $item->conversion_quantity }}</td>
+                        <td class="cell-number">{{ $item->quantity * $item->conversion_quantity }}</td>
+                        <td class="cell-number">Rp {{ number_format((float) $item->purchase_price, 2, ',', '.') }}</td>
+                        <td class="cell-number">
                             @if($item->conversion_quantity > 0)
                                 Rp {{ number_format((float) $item->purchase_price / $item->conversion_quantity, 4, ',', '.') }}
                             @else
                                 -
                             @endif
                         </td>
-                        <td>Rp {{ number_format((float) $item->subtotal, 2, ',', '.') }}</td>
+                        <td class="cell-number">Rp {{ number_format((float) $item->subtotal, 2, ',', '.') }}</td>
                     </tr>
-                @empty
-                    <tr><td colspan="10" class="empty-state">Belum ada pembelian posted yang cocok dengan filter.</td></tr>
-                @endforelse
+                @endforeach
             </tbody>
         </table>
     </div>
+    @endif
+    @if($history->hasPages())
+        <div class="list-pagination">{{ $history->onEachSide(1)->links('pagination.list') }}</div>
+    @endif
 </div>
-
-{{ $history->links() }}
 @endsection

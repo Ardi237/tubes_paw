@@ -11,8 +11,13 @@
         <a class="btn btn-secondary" href="{{ route('inventory.dashboard') }}">Kembali</a>
     </div>
 
-    <div class="card table-responsive">
-        <table class="data-table">
+    <div class="card report-panel">
+        <div class="report-panel-header"><h2>Barang Perlu Diperiksa</h2><p>Stok saat ini tidak melebihi batas minimum.</p></div>
+        <x-ui.list-summary :paginator="$goods" name="barang" />
+        @if($goods->isEmpty())
+            <div class="list-empty">Tidak ada produk dengan stok rendah.</div>
+        @else
+        <div class="table-responsive"><table class="data-table">
             <thead>
                 <tr>
                     <th>Kode Barang</th>
@@ -23,20 +28,20 @@
                 </tr>
             </thead>
             <tbody>
-                @forelse ($goods as $item)
+                @foreach ($goods as $item)
                     <tr>
                         <td>{{ $item->product_code }}</td>
                         <td>{{ $item->product_name }}</td>
-                        <td>{{ $item->stock_quantity }}</td>
-                        <td>{{ $item->minimum_stock }}</td>
+                        <td class="cell-number">{{ $item->stock_quantity }}</td>
+                        <td class="cell-number">{{ $item->minimum_stock }}</td>
                         <td class="text-danger">Stok Rendah</td>
                     </tr>
-                @empty
-                    <tr><td colspan="5" class="empty-state">Tidak ada produk dengan stok rendah.</td></tr>
-                @endforelse
+                @endforeach
             </tbody>
-        </table>
+        </table></div>
+        @endif
+        @if($goods->hasPages())
+            <div class="list-pagination">{{ $goods->onEachSide(1)->links('pagination.list') }}</div>
+        @endif
     </div>
-
-    {{ $goods->links() }}
 @endsection

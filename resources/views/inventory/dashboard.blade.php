@@ -3,64 +3,46 @@
 @section('title', 'Dashboard Persediaan')
 
 @section('content')
-    <div class="page-header">
-        <div>
-            <h1>Dashboard Persediaan</h1>
-            <p>Ringkasan penjualan, stok, dan arus kas pada periode yang dipilih.</p>
-        </div>
+<div class="page-header">
+    <div>
+        <h1>Dashboard Persediaan</h1>
+        <p>Ringkasan stok saat ini dan transaksi pada periode yang dipilih.</p>
     </div>
+</div>
 
-    <div class="card">
-        <form method="GET" class="filter-form">
-            <div class="form-group">
-                <label for="start_date">Dari tanggal</label>
-                <input id="start_date" type="date" name="start_date" value="{{ $filters['start_date'] }}">
-            </div>
-            <div class="form-group">
-                <label for="end_date">Sampai tanggal</label>
-                <input id="end_date" type="date" name="end_date" value="{{ $filters['end_date'] }}">
-            </div>
-            <button type="submit" class="btn">Terapkan Filter</button>
-        </form>
+<div class="card report-filter-panel">
+    <form method="GET" action="{{ route('inventory.dashboard') }}" class="filter-form">
+        <div class="form-group"><label for="start_date">Dari tanggal</label><input id="start_date" type="date" name="start_date" value="{{ $filters['start_date'] }}"></div>
+        <div class="form-group"><label for="end_date">Sampai tanggal</label><input id="end_date" type="date" name="end_date" value="{{ $filters['end_date'] }}"></div>
+        <div class="report-filter-actions"><button type="submit" class="btn">Terapkan Periode</button></div>
+    </form>
+    <p class="report-note">Periode berlaku untuk penjualan dan arus kas. Angka stok menunjukkan kondisi saat ini.</p>
+</div>
 
-        <small>
-            Penjualan dan arus kas mengikuti periode. Nilai stok menampilkan kondisi terbaru dari produk aktif.
-        </small>
+<section class="dashboard-section" aria-labelledby="inventory-current-title">
+    <div class="dashboard-section-heading"><h2 id="inventory-current-title">Stok Saat Ini</h2></div>
+    <div class="dashboard-metrics">
+        <x-ui.metric-card label="Total Stok" note="Seluruh barang aktif">{{ number_format((int) $stock->total_stock, 0, ',', '.') }}</x-ui.metric-card>
+        <x-ui.metric-card label="Jumlah Produk" note="Jenis barang aktif">{{ number_format((int) $stock->total_products, 0, ',', '.') }}</x-ui.metric-card>
+        <x-ui.metric-card label="Stok Minimum" note="Barang yang perlu diperiksa" :tone="$lowStockCount > 0 ? 'danger' : null">{{ number_format($lowStockCount, 0, ',', '.') }}</x-ui.metric-card>
     </div>
+</section>
 
-    <div class="stats-grid">
-        <div class="card">
-            <h3>Total Penjualan</h3>
-            <div class="metric-value">Rp {{ number_format($sales->total_sales, 0, ',', '.') }}</div>
-        </div>
-        <div class="card">
-            <h3>Total Stok</h3>
-            <div class="metric-value">{{ $stock->total_stock }}</div>
-        </div>
-        <div class="card">
-            <h3>Jumlah Produk</h3>
-            <div class="metric-value">{{ $stock->total_products }}</div>
-        </div>
-        <div class="card">
-            <h3>Stok Minimum</h3>
-            <div class="metric-value">{{ $lowStockCount }}</div>
-        </div>
-        <div class="card">
-            <h3>Uang Masuk</h3>
-            <div class="metric-value">Rp {{ number_format($finance->total_money_in, 0, ',', '.') }}</div>
-        </div>
-        <div class="card">
-            <h3>Uang Keluar</h3>
-            <div class="metric-value">Rp {{ number_format($finance->total_money_out, 0, ',', '.') }}</div>
-        </div>
+<section class="dashboard-section" aria-labelledby="inventory-period-title">
+    <div class="dashboard-section-heading"><h2 id="inventory-period-title">Kinerja Periode</h2></div>
+    <div class="dashboard-metrics">
+        <x-ui.metric-card label="Total Penjualan">Rp {{ number_format((float) $sales->total_sales, 0, ',', '.') }}</x-ui.metric-card>
+        <x-ui.metric-card label="Uang Masuk">Rp {{ number_format((float) $finance->total_money_in, 0, ',', '.') }}</x-ui.metric-card>
+        <x-ui.metric-card label="Uang Keluar">Rp {{ number_format((float) $finance->total_money_out, 0, ',', '.') }}</x-ui.metric-card>
     </div>
+</section>
 
-    <div class="card">
-        <h2>Menu Laporan</h2>
-        <div class="report-links">
-            <a class="btn" href="{{ route('inventory.stock-card') }}">Kartu Stok</a>
-            <a class="btn btn-secondary" href="{{ route('inventory.low-stock') }}">Stok Minimum</a>
-            <a class="btn btn-secondary" href="{{ route('inventory.sales-report') }}">Laporan Penjualan</a>
-        </div>
+<div class="card">
+    <h2>Buka Laporan</h2>
+    <div class="dashboard-shortcuts">
+        <a class="btn btn-secondary" href="{{ route('inventory.stock-card') }}">Kartu Stok</a>
+        <a class="btn btn-secondary" href="{{ route('inventory.low-stock') }}">Stok Minimum</a>
+        <a class="btn btn-secondary" href="{{ route('inventory.sales-report') }}">Laporan Penjualan</a>
     </div>
+</div>
 @endsection

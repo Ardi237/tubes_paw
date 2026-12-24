@@ -3,42 +3,21 @@
 @section('title', 'Dashboard Karyawan')
 
 @section('content')
-
-    <div class="welcome-card">
-
-        <h1>Selamat Datang, {{ auth()->user()->username }}!</h1>
-
-        <p>
-            Kelola aktivitas operasional harian
-            Yunus Fotocopy.
-        </p>
-
+<div class="page-header">
+    <div>
+        <h1>Dashboard Karyawan</h1>
+        <p>Halo, {{ auth()->user()->username }}. Pilih pekerjaan yang ingin dilakukan.</p>
     </div>
+</div>
 
-    <div class="stats-grid">
-
-        <div class="card">
-            <p>Penjualan Hari Ini</p>
-            <h2>—</h2>
-            <small>Menunggu integrasi modul</small>
-        </div>
-
-        <div class="card">
-            <p>Persediaan Barang</p>
-            <h2>—</h2>
-            <small>Menunggu integrasi modul</small>
-        </div>
-
+<div class="card">
+    <h2>Mulai Pekerjaan</h2>
+    <p class="report-note">Buat penjualan baru atau lihat transaksi dan persediaan yang sudah tercatat.</p>
+    <div class="dashboard-shortcuts">
+        <a class="btn" href="{{ route('sales.create') }}">Buat Penjualan</a>
+        <a class="btn btn-secondary" href="{{ route('sales.index') }}">Daftar Penjualan</a>
+        <a class="btn btn-secondary" href="{{ route('inventory.dashboard') }}">Lihat Persediaan</a>
+        <a class="btn btn-secondary" href="{{ route('inventory.sales-report') }}">Laporan Penjualan</a>
     </div>
-
-    <div class="card">
-
-        <h3>Informasi Operasional</h3>
-
-        <p class="empty-state">
-            Belum ada informasi operasional.
-        </p>
-
-    </div>
-
+</div>
 @endsection

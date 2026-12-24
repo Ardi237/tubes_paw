@@ -11,7 +11,7 @@
         <a class="btn btn-secondary" href="{{ route('inventory.dashboard') }}">Kembali</a>
     </div>
 
-    <div class="card">
+    <div class="card report-filter-panel">
         <form method="GET" class="filter-form">
             <div class="form-group">
                 <label for="start_date">Dari tanggal</label>
@@ -34,13 +34,21 @@
                     @endforeach
                 </select>
             </div>
-            <button type="submit" class="btn">Tampilkan</button>
-            <a class="btn btn-secondary" href="{{ route('inventory.stock-export', array_filter($filters)) }}">Ekspor CSV</a>
+            <div class="report-filter-actions">
+                <button type="submit" class="btn">Tampilkan</button>
+                <a class="btn btn-secondary" href="{{ route('inventory.stock-card') }}">Reset</a>
+                <a class="btn btn-secondary" href="{{ route('inventory.stock-export', array_filter($filters)) }}">Ekspor CSV</a>
+            </div>
         </form>
     </div>
 
-    <div class="card table-responsive">
-        <table class="data-table">
+    <div class="card report-panel">
+        <div class="report-panel-header"><h2>Pergerakan Stok</h2><p>Barang masuk dan keluar sesuai filter yang dipilih.</p></div>
+        <x-ui.list-summary :paginator="$movements" name="pergerakan" />
+        @if($movements->isEmpty())
+            <div class="list-empty">Belum ada riwayat pergerakan stok.</div>
+        @else
+        <div class="table-responsive"><table class="data-table">
             <thead>
                 <tr>
                     <th>Waktu</th>
@@ -54,23 +62,23 @@
                 </tr>
             </thead>
             <tbody>
-                @forelse ($movements as $item)
+                @foreach ($movements as $item)
                     <tr>
                         <td>{{ $item->created_at }}</td>
                         <td>{{ $item->product_name ?? '-' }}</td>
                         <td>{{ $item->source_type }}</td>
                         <td>{{ $item->sales_number ?? $item->purchase_number ?? '-' }}</td>
-                        <td>{{ $item->stock_before }}</td>
-                        <td>{{ $item->stock_in }}</td>
-                        <td>{{ $item->stock_out }}</td>
-                        <td>{{ $item->stock_after }}</td>
+                        <td class="cell-number">{{ $item->stock_before }}</td>
+                        <td class="cell-number">{{ $item->stock_in }}</td>
+                        <td class="cell-number">{{ $item->stock_out }}</td>
+                        <td class="cell-number">{{ $item->stock_after }}</td>
                     </tr>
-                @empty
-                    <tr><td colspan="8" class="empty-state">Belum ada riwayat pergerakan stok.</td></tr>
-                @endforelse
+                @endforeach
             </tbody>
-        </table>
+        </table></div>
+        @endif
+        @if($movements->hasPages())
+            <div class="list-pagination">{{ $movements->onEachSide(1)->links('pagination.list') }}</div>
+        @endif
     </div>
-
-    {{ $movements->links() }}
 @endsection

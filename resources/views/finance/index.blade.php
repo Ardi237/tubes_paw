@@ -15,7 +15,7 @@
         </div>
     </div>
 
-    <div class="card">
+    <div class="card report-filter-panel">
         <form method="GET" class="filter-form">
             <div class="form-group">
                 <label for="start_date">Dari tanggal</label>
@@ -62,38 +62,24 @@
                     @endforeach
                 </select>
             </div>
-            <button type="submit" class="btn">Tampilkan</button>
-            <a class="btn btn-secondary" href="{{ route('finance.export', array_filter($filters)) }}">Ekspor CSV</a>
+            <div class="report-filter-actions">
+                <button type="submit" class="btn">Tampilkan</button>
+                <a class="btn btn-secondary" href="{{ route('finance.index') }}">Reset</a>
+                <a class="btn btn-secondary" href="{{ route('finance.export', array_filter($filters)) }}">Ekspor CSV</a>
+            </div>
         </form>
     </div>
 
-    <div class="stats-grid">
-        <div class="card">
-            <p>Saldo Akun Aktif</p>
-            <div class="metric-value {{ (float) $totalBalance < 0 ? 'text-danger' : '' }}">
-                Rp {{ number_format((float) $totalBalance, 0, ',', '.') }}
-            </div>
-        </div>
-        <div class="card">
-            <p>Total Uang Masuk</p>
-            <div class="metric-value text-success">Rp {{ number_format((float) $summary->total_money_in, 0, ',', '.') }}</div>
-        </div>
-        <div class="card">
-            <p>Total Uang Keluar</p>
-            <div class="metric-value text-danger">Rp {{ number_format((float) $summary->total_money_out, 0, ',', '.') }}</div>
-        </div>
-        <div class="card">
-            <p>Arus Kas Bersih</p>
-            @php($netCash = (float) $summary->total_money_in - (float) $summary->total_money_out)
-            <div class="metric-value {{ $netCash < 0 ? 'text-danger' : 'text-success' }}">
-                Rp {{ number_format($netCash, 0, ',', '.') }}
-            </div>
-        </div>
+    @php($netCash = (float) $summary->total_money_in - (float) $summary->total_money_out)
+    <div class="report-metrics">
+        <x-ui.metric-card label="Saldo Akun Aktif" note="Kondisi saat ini" :tone="(float) $totalBalance < 0 ? 'danger' : null">Rp {{ number_format((float) $totalBalance, 0, ',', '.') }}</x-ui.metric-card>
+        <x-ui.metric-card label="Total Uang Masuk" note="Sesuai filter">Rp {{ number_format((float) $summary->total_money_in, 0, ',', '.') }}</x-ui.metric-card>
+        <x-ui.metric-card label="Total Uang Keluar" note="Sesuai filter">Rp {{ number_format((float) $summary->total_money_out, 0, ',', '.') }}</x-ui.metric-card>
+        <x-ui.metric-card label="Arus Kas Bersih" note="Uang masuk dikurangi keluar" :tone="$netCash < 0 ? 'danger' : null">Rp {{ number_format($netCash, 0, ',', '.') }}</x-ui.metric-card>
     </div>
 
-    <div class="card">
-        <h2>Daftar Akun</h2>
-        <p>Halaman ini hanya menampilkan data. Perubahan saldo tetap melalui proses transaksi.</p>
+    <div class="card report-panel">
+        <div class="report-panel-header"><h2>Daftar Akun</h2><p>Saldo hanya berubah melalui proses transaksi.</p></div>
 
         <div class="table-responsive">
             <table class="data-table">
@@ -129,8 +115,9 @@
         </div>
     </div>
 
-    <div class="card">
-        <h2>Riwayat Transaksi</h2>
+    <div class="card report-panel">
+        <div class="report-panel-header"><h2>Riwayat Transaksi</h2><p>Transaksi sesuai filter yang dipilih.</p></div>
+        <x-ui.list-summary :paginator="$transactions" name="transaksi" />
 
         <div class="table-responsive">
             <table class="data-table">
@@ -180,6 +167,8 @@
             </table>
         </div>
 
-        {{ $transactions->links() }}
+        @if($transactions->hasPages())
+            <div class="list-pagination">{{ $transactions->onEachSide(1)->links('pagination.list') }}</div>
+        @endif
     </div>
 @endsection

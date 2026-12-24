@@ -89,8 +89,7 @@ class InventoryReportTest extends TestCase
 
         $this->get('/inventory/dashboard')
             ->assertOk()
-            ->assertSee('Jumlah Produk')
-            ->assertSee('<div class="metric-value">1</div>', false);
+            ->assertSeeTextInOrder(['Jumlah Produk', '1']);
     }
 
     public function test_empty_sales_report_can_be_exported_without_writing_data(): void
