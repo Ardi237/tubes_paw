@@ -11,3 +11,7 @@ Semua halaman Laravel memakai `public/css/app.css`. Nilai bersama ada di `:root`
 - Pesan: `.alert alert-success` dan `.alert alert-danger`.
 
 Ukuran dasar teks tetap 15 px pada layar kecil. Fokus keyboard ditandai garis biru pada tautan, tombol, dan field. Gunakan label yang terhubung ke `id` field agar formulir tetap mudah dipakai.
+
+## Navigasi
+
+Menu utama di `resources/views/partials/sidebar.blade.php` dibagi menurut pekerjaan: Ringkasan, Operasional, Data Master, serta Keuangan & Laporan. Link owner hanya tampil untuk owner; route tetap dilindungi middleware. Pada layar kecil, tombol **Menu** membuka dan menutup kelompok menu. Layout utama ada di `resources/views/layouts/app.blade.php`, termasuk tautan **Lewati navigasi** untuk pengguna keyboard.

@@ -46,7 +46,11 @@ class AuthFlowTest extends TestCase
 
         $this->assertAuthenticatedAs($owner);
 
-        $this->get('/owner/dashboard')->assertOk();
+        $this->get('/owner/dashboard')
+            ->assertOk()
+            ->assertSee('Data Master')
+            ->assertSee('Laporan Pembelian')
+            ->assertSee('href="'.route('products.index').'"', false);
         $this->get('/karyawan/dashboard')->assertForbidden();
     }
 
@@ -56,7 +60,13 @@ class AuthFlowTest extends TestCase
 
         $this->actingAs($karyawan);
 
-        $this->get('/karyawan/dashboard')->assertOk();
+        $this->get('/karyawan/dashboard')
+            ->assertOk()
+            ->assertSee('Penjualan')
+            ->assertSee('Laporan Penjualan')
+            ->assertDontSee('href="'.route('products.index').'"', false)
+            ->assertDontSee('href="'.route('purchases.index').'"', false)
+            ->assertDontSee('href="'.route('finance.index').'"', false);
         $this->get('/owner/dashboard')->assertForbidden();
     }
 

@@ -1,8 +1,6 @@
 <header class="navbar">
 
-    <div>
-        <h3>@yield('title', 'Dashboard')</h3>
-    </div>
+    <span class="navbar-page">@yield('title', 'Dashboard')</span>
 
     <div class="navbar-user">
 
@@ -19,8 +17,8 @@
         <form action="{{ route('logout') }}" method="POST">
             @csrf
 
-            <button type="submit" class="btn btn-danger">
-                Logout
+            <button type="submit" class="btn btn-secondary btn-sm">
+                Keluar
             </button>
         </form>
 

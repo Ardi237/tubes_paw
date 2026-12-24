@@ -14,6 +14,8 @@
 </head>
 <body>
 
+    <a class="skip-link" href="#main-content">Lewati navigasi</a>
+
     <div class="app-layout">
 
         @include('partials.sidebar')
@@ -22,7 +24,7 @@
 
             @include('partials.navbar')
 
-            <main class="content">
+            <main id="main-content" class="content" tabindex="-1">
 
                 @include('partials.alert')
 
@@ -39,6 +41,16 @@
     </div>
 
     @stack('scripts')
+
+    <script>
+        const menuToggle = document.querySelector('.menu-toggle');
+        const primaryNavigation = document.getElementById('primary-navigation');
+
+        menuToggle?.addEventListener('click', () => {
+            const isOpen = primaryNavigation.classList.toggle('is-open');
+            menuToggle.setAttribute('aria-expanded', String(isOpen));
+        });
+    </script>
 
 </body>
 </html>
