@@ -26,7 +26,7 @@
 
     <p>
         <strong>Status:</strong>
-        {{ ucfirst($purchase->status) }}
+        <x-ui.status :value="$purchase->status" />
     </p>
 
     @if($purchase->paymentAccount)

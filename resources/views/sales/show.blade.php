@@ -28,7 +28,7 @@
         </div>
         <div>
             <small>Status</small>
-            <strong style="display:block;">{{ ucfirst($sale->status) }}</strong>
+            <div><x-ui.status :value="$sale->status" /></div>
         </div>
     </div>
 

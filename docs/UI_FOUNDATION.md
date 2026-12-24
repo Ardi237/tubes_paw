@@ -1,0 +1,13 @@
+# Fondasi tampilan
+
+Semua halaman Laravel memakai `public/css/app.css`. Nilai bersama ada di `:root`: warna permukaan, teks, batas, aksi, jarak, radius, dan ukuran teks. Gunakan variabel tersebut saat menambah tampilan, supaya warna dan jarak tetap konsisten.
+
+## Komponen yang tersedia
+
+- Tombol: `.btn` untuk aksi utama, `.btn btn-secondary` untuk aksi pendamping, `.btn btn-danger` untuk aksi berisiko. `.btn-sm` tersedia untuk ruang sempit.
+- Field: bungkus label dan input dalam `.form-group`. Input langsung di dalam form kartu juga mengikuti gaya yang sama. `.field-control` bisa dipakai untuk input di luar kedua pola itu. Tambahkan `.is-invalid` dan pesan `.form-error` ketika validasi gagal.
+- Tabel: gunakan `.table-responsive` di luar `<table class="data-table">`. Tabel biasa di dalam `.card` memakai gaya sel yang sama.
+- Status: gunakan `<x-ui.status :value="$model->status" />` untuk `draft`, `submitted`, `posted`, `cancelled`, dan `reversed`. `active` dan `inactive` juga didukung. Status yang tidak dikenal tampil netral.
+- Pesan: `.alert alert-success` dan `.alert alert-danger`.
+
+Ukuran dasar teks tetap 15 px pada layar kecil. Fokus keyboard ditandai garis biru pada tautan, tombol, dan field. Gunakan label yang terhubung ke `id` field agar formulir tetap mudah dipakai.

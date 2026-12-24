@@ -74,7 +74,7 @@
                     </td>
 
                     <td>
-                        {{ ucfirst($purchase->status) }}
+                        <x-ui.status :value="$purchase->status" />
                     </td>
 
                     <td>

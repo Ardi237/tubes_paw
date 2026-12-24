@@ -36,9 +36,7 @@
                         <td>{{ $sale->details_count }}</td>
                         <td>Rp {{ number_format((float) $sale->total_amount, 2, ',', '.') }}</td>
                         <td>
-                            <span class="status-badge {{ $sale->status === 'draft' ? 'status-inactive' : 'status-active' }}">
-                                {{ ucfirst($sale->status) }}
-                            </span>
+                            <x-ui.status :value="$sale->status" />
                         </td>
                         <td>
                             <a href="{{ route('sales.show', $sale) }}" class="btn">Detail</a>
