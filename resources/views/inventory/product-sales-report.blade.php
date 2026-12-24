@@ -29,6 +29,16 @@
                 <option value="service" @selected($filters['product_type'] === 'service')>Jasa</option>
             </select>
         </div>
+        <div class="form-group">
+            <label for="sort">Urutkan</label>
+            <select id="sort" name="sort">
+                <option value="revenue_desc" @selected($filters['sort'] === 'revenue_desc')>Omzet tertinggi</option>
+                <option value="revenue_asc" @selected($filters['sort'] === 'revenue_asc')>Omzet terendah</option>
+                <option value="frequency_desc" @selected($filters['sort'] === 'frequency_desc')>Paling sering terjual</option>
+                <option value="units_desc" @selected($filters['sort'] === 'units_desc')>Unit terbanyak</option>
+                <option value="name_asc" @selected($filters['sort'] === 'name_asc')>Nama A–Z</option>
+            </select>
+        </div>
         <button type="submit" class="btn">Tampilkan</button>
         <a class="btn btn-secondary" href="{{ route('inventory.product-sales-report') }}">Reset</a>
     </form>

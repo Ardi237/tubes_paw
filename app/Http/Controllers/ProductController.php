@@ -9,30 +9,52 @@ use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
+    private const SORTS = [
+        'name_asc' => ['product_name', 'asc'],
+        'name_desc' => ['product_name', 'desc'],
+        'price_desc' => ['selling_price', 'desc'],
+        'price_asc' => ['selling_price', 'asc'],
+    ];
+
     public function __construct(
         protected ProductService $productService
     ) {}
 
     public function index(Request $request)
     {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'type' => ['nullable', Rule::in(['goods', 'service'])],
+        ]);
+        $search = trim((string) ($validated['search'] ?? ''));
+        $type = $validated['type'] ?? null;
+        $sort = $request->query('sort');
+        $sort = is_string($sort) && isset(self::SORTS[$sort]) ? $sort : 'name_asc';
+        [$sortColumn, $sortDirection] = self::SORTS[$sort];
+
         $products = Product::with([
             'goods',
             'service.serviceVariants',
         ])
-            ->when($request->search, function ($query, $search) {
+            ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('product_name', 'like', "%{$search}%")
                         ->orWhere('product_code', 'like', "%{$search}%");
                 });
             })
-            ->when($request->type, function ($query, $type) {
+            ->when($type, function ($query, $type) {
                 $query->where('product_type', $type);
             })
-            ->orderBy('product_name')
+            ->orderBy($sortColumn, $sortDirection)
+            ->orderBy('product_id')
             ->paginate(10)
-            ->withQueryString();
+            ->appends(array_filter([
+                'search' => $search,
+                'type' => $type,
+                'sort' => $sort,
+            ], fn ($value) => is_string($value) && $value !== ''));
 
-        return view('products.index', compact('products'));
+        return view('products.index', compact('products', 'sort', 'search', 'type'));
     }
 
     public function create()

@@ -11,24 +11,39 @@ use Illuminate\Validation\Rule;
 
 class SupplierController extends Controller
 {
+    private const SORTS = [
+        'name_asc' => ['supplier_name', 'asc'],
+        'name_desc' => ['supplier_name', 'desc'],
+    ];
+
     public function __construct(
         protected SupplierService $supplierService
     ) {}
 
     public function index(Request $request)
     {
+        $validated = $request->validate(['search' => ['nullable', 'string', 'max:100']]);
+        $search = trim((string) ($validated['search'] ?? ''));
+        $sort = $request->query('sort');
+        $sort = is_string($sort) && isset(self::SORTS[$sort]) ? $sort : 'name_asc';
+        [$sortColumn, $sortDirection] = self::SORTS[$sort];
+
         $suppliers = Supplier::with('goodsSuppliers.good.product')
-            ->when($request->search, function ($query, $search) {
+            ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('supplier_name', 'like', "%{$search}%")
                         ->orWhere('supplier_code', 'like', "%{$search}%");
                 });
             })
-            ->orderBy('supplier_name')
+            ->orderBy($sortColumn, $sortDirection)
+            ->orderBy('supplier_id')
             ->paginate(10)
-            ->withQueryString();
+            ->appends(array_filter([
+                'search' => $search,
+                'sort' => $sort,
+            ], fn ($value) => is_string($value) && $value !== ''));
 
-        return view('suppliers.index', compact('suppliers'));
+        return view('suppliers.index', compact('suppliers', 'sort', 'search'));
     }
 
     public function create()

@@ -14,6 +14,13 @@ use Illuminate\Validation\Rule;
 
 class PurchaseController extends Controller
 {
+    private const SORTS = [
+        'date_desc' => ['purchase_date', 'desc'],
+        'date_asc' => ['purchase_date', 'asc'],
+        'total_desc' => ['total_amount', 'desc'],
+        'total_asc' => ['total_amount', 'asc'],
+    ];
+
     public function __construct(
         protected PurchaseService $purchaseService
     ) {}
@@ -26,14 +33,21 @@ class PurchaseController extends Controller
         $selectedSupplier = isset($validated['supplier_id'])
             ? Supplier::findOrFail($validated['supplier_id'])
             : null;
+        $sort = $request->query('sort');
+        $sort = is_string($sort) && isset(self::SORTS[$sort]) ? $sort : 'date_desc';
+        [$sortColumn, $sortDirection] = self::SORTS[$sort];
 
         $purchases = Purchase::with(['supplier', 'user'])
             ->when($selectedSupplier, fn ($query) => $query->where('supplier_id', $selectedSupplier->supplier_id))
-            ->orderByDesc('purchase_date')
+            ->orderBy($sortColumn, $sortDirection)
+            ->orderBy('purchase_id', $sortDirection)
             ->paginate(10)
-            ->withQueryString();
+            ->appends(array_filter([
+                'supplier_id' => $selectedSupplier?->supplier_id,
+                'sort' => $sort,
+            ], fn ($value) => $value !== null));
 
-        return view('purchases.index', compact('purchases', 'selectedSupplier'));
+        return view('purchases.index', compact('purchases', 'selectedSupplier', 'sort'));
     }
 
     public function create()

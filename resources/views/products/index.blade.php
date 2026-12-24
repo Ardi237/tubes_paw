@@ -18,18 +18,26 @@
         <label>Cari produk</label>
         <input type="text"
                name="search"
-               value="{{ request('search') }}"
+               value="{{ $search }}"
                placeholder="Nama atau kode produk">
 
         <label>Jenis produk</label>
         <select name="type">
             <option value="">Semua jenis</option>
-            <option value="goods" @selected(request('type') === 'goods')>
+            <option value="goods" @selected($type === 'goods')>
                 Barang
             </option>
-            <option value="service" @selected(request('type') === 'service')>
+            <option value="service" @selected($type === 'service')>
                 Jasa
             </option>
+        </select>
+
+        <label for="sort">Urutkan</label>
+        <select id="sort" name="sort">
+            <option value="name_asc" @selected($sort === 'name_asc')>Nama A–Z</option>
+            <option value="name_desc" @selected($sort === 'name_desc')>Nama Z–A</option>
+            <option value="price_desc" @selected($sort === 'price_desc')>Harga jual tertinggi</option>
+            <option value="price_asc" @selected($sort === 'price_asc')>Harga jual terendah</option>
         </select>
 
         <br><br>

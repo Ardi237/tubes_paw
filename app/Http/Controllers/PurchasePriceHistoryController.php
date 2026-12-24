@@ -15,6 +15,7 @@ class PurchasePriceHistoryController extends Controller
         PurchasePriceHistoryService $historyService
     ): View {
         $filters = $request->filters();
+        $filters['sort'] = $historyService->normalizeSort($request->query('sort'));
         $products = Product::query()
             ->where('product_type', 'goods')
             ->whereHas('goods')
@@ -25,7 +26,7 @@ class PurchasePriceHistoryController extends Controller
             ->get(['supplier_id', 'supplier_name']);
         $history = $historyService->query($filters)
             ->paginate(15)
-            ->withQueryString();
+            ->appends(array_filter($filters, fn ($value) => $value !== null));
 
         return view('products.purchase-history', compact('filters', 'products', 'suppliers', 'history'));
     }

@@ -43,6 +43,15 @@
             <label for="end_date">Sampai tanggal</label>
             <input id="end_date" type="date" name="end_date" value="{{ $filters['end_date'] }}">
         </div>
+        <div class="form-group">
+            <label for="sort">Urutkan</label>
+            <select id="sort" name="sort">
+                <option value="date_desc" @selected($filters['sort'] === 'date_desc')>Tanggal terbaru</option>
+                <option value="date_asc" @selected($filters['sort'] === 'date_asc')>Tanggal terlama</option>
+                <option value="price_desc" @selected($filters['sort'] === 'price_desc')>Harga beli tertinggi</option>
+                <option value="price_asc" @selected($filters['sort'] === 'price_asc')>Harga beli terendah</option>
+            </select>
+        </div>
         <button type="submit" class="btn">Tampilkan</button>
         <a href="{{ route('products.purchase-history') }}" class="btn btn-secondary">Reset</a>
     </form>

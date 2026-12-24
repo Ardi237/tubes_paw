@@ -22,7 +22,23 @@
     <a href="{{ route('purchases.create') }}" class="btn">
         + Input Pembelian
     </a>
-    <a href="{{ route('purchases.report') }}" class="btn btn-secondary">Laporan Pembelian</a>
+    <a href="{{ route('purchases.report', array_filter(['supplier_id' => $selectedSupplier?->supplier_id, 'sort' => $sort])) }}" class="btn btn-secondary">Laporan Pembelian</a>
+
+    <form method="GET" action="{{ route('purchases.index') }}" class="filter-form">
+        @if($selectedSupplier)
+            <input type="hidden" name="supplier_id" value="{{ $selectedSupplier->supplier_id }}">
+        @endif
+        <div class="form-group">
+            <label for="sort">Urutkan</label>
+            <select id="sort" name="sort">
+                <option value="date_desc" @selected($sort === 'date_desc')>Tanggal terbaru</option>
+                <option value="date_asc" @selected($sort === 'date_asc')>Tanggal terlama</option>
+                <option value="total_desc" @selected($sort === 'total_desc')>Total tertinggi</option>
+                <option value="total_asc" @selected($sort === 'total_asc')>Total terendah</option>
+            </select>
+        </div>
+        <button class="btn btn-secondary" type="submit">Terapkan</button>
+    </form>
 
     <div class="table-responsive">
     <table>

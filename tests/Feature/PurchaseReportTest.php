@@ -118,6 +118,7 @@ class PurchaseReportTest extends TestCase
             'end_date' => '2026-12-21',
             'search' => 'PO-POSTED',
             'supplier_id' => $firstSupplier->supplier_id,
+            'sort' => 'total_desc',
         ];
 
         $this->actingAs($owner)
@@ -126,10 +127,11 @@ class PurchaseReportTest extends TestCase
             ->assertViewHas('summary', fn ($summary) => (int) $summary->purchase_count === 2
                 && (float) $summary->total_purchases === 175.75)
             ->assertViewHas('reports', fn ($reports) => $reports->total() === 2
-                && (int) $reports->first()->goods_count === 1
-                && (int) $reports->last()->goods_count === 2)
-            ->assertSeeInOrder(['PO-POSTED-B', 'PO-POSTED-A'])
+                && (int) $reports->first()->goods_count === 2
+                && (int) $reports->last()->goods_count === 1)
+            ->assertSeeInOrder(['PO-POSTED-A', 'PO-POSTED-B'])
             ->assertSee('Rp 175,75')
+            ->assertSee(route('purchases.report-export', $filters))
             ->assertDontSee('PO-DRAFT')
             ->assertDontSee('PO-CANCELLED')
             ->assertDontSee('PO-OTHER-SUPPLIER');
@@ -138,8 +140,8 @@ class PurchaseReportTest extends TestCase
         $rows = $this->csvRows($csv->streamedContent());
 
         $this->assertCount(3, $rows);
-        $this->assertSame(['PO-POSTED-B', 'PO-POSTED-A'], array_column(array_slice($rows, 1), 0));
-        $this->assertSame(['1', '2'], array_column(array_slice($rows, 1), 3));
+        $this->assertSame(['PO-POSTED-A', 'PO-POSTED-B'], array_column(array_slice($rows, 1), 0));
+        $this->assertSame(['2', '1'], array_column(array_slice($rows, 1), 3));
         $this->assertSame(17575, array_sum(array_map(
             fn ($row) => (int) round((float) $row[4] * 100),
             array_slice($rows, 1)
@@ -156,15 +158,25 @@ class PurchaseReportTest extends TestCase
             $this->purchase($owner, $supplier, sprintf('PO-MANY-%02d', $index), '2026-12-20 09:00:00', 'posted', '1.25', [$goodId]);
         }
 
+        $filters = ['supplier_id' => $supplier->supplier_id, 'sort' => 'total_asc'];
         $this->actingAs($owner)
-            ->get(route('purchases.report'))
+            ->get(route('purchases.report', $filters))
             ->assertOk()
             ->assertViewHas('reports', fn ($reports) => $reports->count() === 15 && $reports->total() === 16)
             ->assertViewHas('summary', fn ($summary) => (int) $summary->purchase_count === 16
-                && (float) $summary->total_purchases === 20.0);
+                && (float) $summary->total_purchases === 20.0)
+            ->assertSee('PO-MANY-01')
+            ->assertDontSee('PO-MANY-16');
 
-        $rows = $this->csvRows($this->get(route('purchases.report-export'))->assertOk()->streamedContent());
+        $this->get(route('purchases.report', [...$filters, 'page' => 2]))
+            ->assertOk()
+            ->assertSee('PO-MANY-16')
+            ->assertDontSee('PO-MANY-01');
+
+        $rows = $this->csvRows($this->get(route('purchases.report-export', $filters))->assertOk()->streamedContent());
         $this->assertCount(17, $rows);
+        $this->assertSame('PO-MANY-01', $rows[1][0]);
+        $this->assertSame('PO-MANY-16', $rows[16][0]);
         $this->assertSame(2000, array_sum(array_map(
             fn ($row) => (int) round((float) $row[4] * 100),
             array_slice($rows, 1)
@@ -184,6 +196,11 @@ class PurchaseReportTest extends TestCase
         $rows = $this->csvRows($this->get(route('purchases.report-export'))->assertOk()->streamedContent());
         $this->assertCount(1, $rows);
         $this->assertSame('Nomor Pembelian', $rows[0][0]);
+
+        $this->get(route('purchases.report', ['sort' => 'not-a-column']))
+            ->assertOk()
+            ->assertViewHas('filters', fn ($filters) => $filters['sort'] === 'date_desc');
+        $this->get(route('purchases.report-export', ['sort' => 'not-a-column']))->assertOk();
 
         $dates = ['start_date' => '2026-12-22', 'end_date' => '2026-12-21'];
         $this->get(route('purchases.report', $dates))->assertSessionHasErrors('end_date');

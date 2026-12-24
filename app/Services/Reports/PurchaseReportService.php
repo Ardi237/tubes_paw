@@ -7,8 +7,22 @@ use Illuminate\Support\Facades\DB;
 
 class PurchaseReportService
 {
+    private const SORTS = [
+        'date_desc' => ['purchases.purchase_date', 'desc'],
+        'date_asc' => ['purchases.purchase_date', 'asc'],
+        'total_desc' => ['purchases.total_amount', 'desc'],
+        'total_asc' => ['purchases.total_amount', 'asc'],
+    ];
+
+    public function normalizeSort(mixed $sort): string
+    {
+        return is_string($sort) && isset(self::SORTS[$sort]) ? $sort : 'date_desc';
+    }
+
     public function query(array $filters): Builder
     {
+        [$sortColumn, $sortDirection] = self::SORTS[$this->normalizeSort($filters['sort'] ?? null)];
+
         return $this->baseQuery($filters)
             ->select([
                 'purchases.purchase_id',
@@ -23,8 +37,8 @@ class PurchaseReportService
                     ->selectRaw('COUNT(DISTINCT purchase_details.goods_id)'),
                 'goods_count'
             )
-            ->orderByDesc('purchases.purchase_date')
-            ->orderByDesc('purchases.purchase_id');
+            ->orderBy($sortColumn, $sortDirection)
+            ->orderBy('purchases.purchase_id', $sortDirection);
     }
 
     public function summary(array $filters): object

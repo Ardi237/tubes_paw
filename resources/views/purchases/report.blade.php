@@ -34,6 +34,15 @@
                 @endforeach
             </select>
         </div>
+        <div class="form-group">
+            <label for="sort">Urutkan</label>
+            <select id="sort" name="sort">
+                <option value="date_desc" @selected($filters['sort'] === 'date_desc')>Tanggal terbaru</option>
+                <option value="date_asc" @selected($filters['sort'] === 'date_asc')>Tanggal terlama</option>
+                <option value="total_desc" @selected($filters['sort'] === 'total_desc')>Total tertinggi</option>
+                <option value="total_asc" @selected($filters['sort'] === 'total_asc')>Total terendah</option>
+            </select>
+        </div>
         <button type="submit" class="btn">Tampilkan</button>
         <a href="{{ route('purchases.report') }}" class="btn btn-secondary">Reset</a>
         <a href="{{ route('purchases.report-export', array_filter($filters, fn ($value) => $value !== null && $value !== '')) }}" class="btn btn-secondary">Ekspor CSV</a>

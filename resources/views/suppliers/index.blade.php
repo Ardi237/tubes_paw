@@ -19,8 +19,14 @@
 
         <input type="text"
                name="search"
-               value="{{ request('search') }}"
+               value="{{ $search }}"
                placeholder="Nama atau kode supplier">
+
+        <label for="sort">Urutkan</label>
+        <select id="sort" name="sort">
+            <option value="name_asc" @selected($sort === 'name_asc')>Nama A–Z</option>
+            <option value="name_desc" @selected($sort === 'name_desc')>Nama Z–A</option>
+        </select>
 
         <br><br>
 

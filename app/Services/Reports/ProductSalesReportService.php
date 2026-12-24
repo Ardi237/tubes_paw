@@ -7,8 +7,23 @@ use Illuminate\Support\Facades\DB;
 
 class ProductSalesReportService
 {
+    private const SORTS = [
+        'revenue_desc' => ['revenue', 'desc'],
+        'revenue_asc' => ['revenue', 'asc'],
+        'frequency_desc' => ['sales_frequency', 'desc'],
+        'units_desc' => ['units_sold', 'desc'],
+        'name_asc' => ['product.product_name', 'asc'],
+    ];
+
+    public function normalizeSort(mixed $sort): string
+    {
+        return is_string($sort) && isset(self::SORTS[$sort]) ? $sort : 'revenue_desc';
+    }
+
     public function query(array $filters): Builder
     {
+        [$sortColumn, $sortDirection] = self::SORTS[$this->normalizeSort($filters['sort'] ?? null)];
+
         $goods = $this->detailQuery($filters)
             ->join('sales_goods', 'sales_goods.sales_detail_id', '=', 'sales_detail.sales_detail_id')
             ->join('goods', 'goods.goods_id', '=', 'sales_goods.goods_id')
@@ -44,7 +59,7 @@ class ProductSalesReportService
             ->selectRaw('COUNT(DISTINCT item_sales.sales_id) as sales_frequency')
             ->selectRaw('SUM(item_sales.subtotal) as revenue')
             ->groupBy('product.product_id', 'product.product_code', 'product.product_name', 'product.product_type')
-            ->orderByDesc('revenue')
+            ->orderBy($sortColumn, $sortDirection)
             ->orderBy('product.product_name')
             ->orderBy('product.product_id');
     }
