@@ -10,6 +10,7 @@ use App\Models\SaleGood;
 use App\Models\SaleMovement;
 use App\Models\SaleService as SaleServiceItem;
 use App\Models\ServiceVariant;
+use App\Models\StoreProfile;
 use App\Models\TransactionCategory;
 use App\Models\TransactionType;
 use Illuminate\Support\Facades\DB;
@@ -47,6 +48,14 @@ class SalesPostingService
             if ($lockedSale->payment_account_id === null) {
                 throw ValidationException::withMessages([
                     'payment_account_id' => 'Pilih akun penerimaan sebelum mengajukan penjualan.',
+                ]);
+            }
+
+            $payment = $lockedSale->payment()->lockForUpdate()->first();
+            if (! $payment || $payment->confirmed_at === null
+                || $this->toCents($payment->paid_amount) !== $this->toCents($lockedSale->total_amount)) {
+                throw ValidationException::withMessages([
+                    'payment' => 'Pembayaran belum dikonfirmasi atau jumlahnya tidak sesuai.',
                 ]);
             }
 
@@ -110,11 +119,20 @@ class SalesPostingService
                 $subtotalCents = $this->validatedSubtotalCents($detail, $index);
 
                 if ($saleGood !== null) {
+                    if ($lockedSale->order_mode === Sale::ORDER_MODE_TITIP) {
+                        throw ValidationException::withMessages([
+                            "details.$index.item" => 'Pesanan titip hanya dapat berisi jasa.',
+                        ]);
+                    }
                     $good = $goods->get($saleGood->goods_id);
                     $this->postStockMovement($detail, $saleGood, $good, $index);
                 } else {
                     $variant = $variants->get($saleService->service_variant_id);
-                    $this->validateServiceVariant($variant, $index);
+                    $this->validateServiceVariant(
+                        $variant,
+                        $index,
+                        $lockedSale->order_mode === Sale::ORDER_MODE_TITIP && $lockedSale->accepted_at !== null
+                    );
                 }
 
                 $calculatedTotalCents += $subtotalCents;
@@ -132,7 +150,9 @@ class SalesPostingService
                 'transaction_categories_id' => $transactionCategory->transaction_categories_id,
                 'created_by_user_id' => $lockedSale->user_id,
                 'source_type' => 'sale',
-                'transaction_date' => $lockedSale->sales_date,
+                'transaction_date' => $lockedSale->order_mode === Sale::ORDER_MODE_TITIP
+                    ? $payment->confirmed_at
+                    : $lockedSale->sales_date,
                 'description' => 'Penjualan '.$lockedSale->sales_number,
             ], [[
                 'account_id' => $lockedSale->payment_account_id,
@@ -140,10 +160,19 @@ class SalesPostingService
                 'description' => 'Penerimaan '.$lockedSale->sales_number,
             ]]);
 
+            $store = StoreProfile::query()->where('store_key', StoreProfile::MAIN_STORE_KEY)->first();
+            $issuedAt = now();
             $lockedSale->update([
                 'transaction_id' => $transaction->transaction_id,
                 'status' => Sale::STATUS_POSTED,
-                'posted_at' => now(),
+                'posted_at' => $issuedAt,
+                'store_profile_id' => $lockedSale->store_profile_id ?? $store?->store_profile_id,
+                'store_name_snapshot' => $lockedSale->store_name_snapshot ?? $store?->name ?? StoreProfile::DEFAULT_NAME,
+                'store_address_snapshot' => $lockedSale->store_address_snapshot ?? $store?->address ?? StoreProfile::DEFAULT_ADDRESS,
+                'invoice_number' => $lockedSale->invoice_number ?? 'INV-'.str_pad((string) $lockedSale->sales_id, 8, '0', STR_PAD_LEFT),
+                'invoice_issued_at' => $lockedSale->invoice_issued_at ?? $issuedAt,
+                'receipt_number' => 'STR-'.str_pad((string) $lockedSale->sales_id, 8, '0', STR_PAD_LEFT),
+                'receipt_issued_at' => $payment->confirmed_at,
             ]);
 
             return $this->freshPostedSale($lockedSale);
@@ -255,16 +284,16 @@ class SalesPostingService
         $good->update(['stock_quantity' => $stockAfter]);
     }
 
-    private function validateServiceVariant(?ServiceVariant $variant, int $index): void
+    private function validateServiceVariant(?ServiceVariant $variant, int $index, bool $allowInactive = false): void
     {
         if (
             ! $variant
-            || ! $variant->is_active
             || ! $variant->service
-            || ! $variant->service->is_active
             || ! $variant->service->product
-            || ! $variant->service->product->is_active
             || $variant->service->product->product_type !== 'service'
+            || (! $allowInactive && (! $variant->is_active
+                || ! $variant->service->is_active
+                || ! $variant->service->product->is_active))
         ) {
             throw ValidationException::withMessages([
                 "details.$index.item_id" => 'Jasa penjualan tidak aktif atau tidak ditemukan.',

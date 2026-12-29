@@ -119,8 +119,14 @@ Route::middleware('auth')->group(function (): void {
             ->name('purchases.cancel');
     });
     Route::middleware('role:owner,karywan')->group(function (): void {
+        Route::get('/sales/titip', [SaleController::class, 'titipIndex'])
+            ->name('sales.titip.index');
+        Route::post('/sales/titip', [SaleController::class, 'storeTitip'])
+            ->name('sales.titip.store');
         Route::get('/sales/{sale}/invoice', [SaleController::class, 'invoice'])
             ->name('sales.invoice');
+        Route::get('/sales/{sale}/receipt', [SaleController::class, 'receipt'])
+            ->name('sales.receipt');
         Route::resource('sales', SaleController::class)
             ->except(['destroy']);
         Route::post('/sales/{sale}/submit', [SaleController::class, 'submit'])

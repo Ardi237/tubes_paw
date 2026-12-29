@@ -35,7 +35,9 @@ class InventoryReportController extends Controller
             ->whereColumn('goods.stock_quantity', '<=', 'goods.minimum_stock')
             ->count();
 
-        $finance = $this->financeReportService->summary($filters);
+        $finance = $request->user()->hak_akses === 'owner'
+            ? $this->financeReportService->summary($filters)
+            : null;
 
         return view('inventory.dashboard', compact(
             'filters', 'sales', 'stock', 'finance', 'lowStockCount'

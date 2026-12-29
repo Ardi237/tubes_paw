@@ -19,11 +19,18 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $ownerPassword = (string) env('SEED_OWNER_PASSWORD', 'password');
+        $karyawanPassword = (string) env('SEED_KARYAWAN_PASSWORD', 'password');
         $initialCashBalance = (string) env('SEED_CASH_BALANCE', '10000000.00');
 
         if (app()->isProduction() && $ownerPassword === 'password') {
             throw new RuntimeException(
                 'SEED_OWNER_PASSWORD wajib diatur ke password yang aman pada environment production.'
+            );
+        }
+
+        if (app()->isProduction() && $karyawanPassword === 'password') {
+            throw new RuntimeException(
+                'SEED_KARYAWAN_PASSWORD wajib diatur ke password yang aman pada environment production.'
             );
         }
 
@@ -38,6 +45,17 @@ class DatabaseSeeder extends Seeder
                 'email' => 'owner@example.com',
                 'password' => $ownerPassword,
                 'hak_akses' => 'owner',
+                'is_active' => true,
+            ]
+        );
+
+        SysUser::query()->firstOrCreate(
+            ['username' => 'karyawan'],
+            [
+                'no_telepon' => '080000000001',
+                'email' => 'karyawan@example.com',
+                'password' => $karyawanPassword,
+                'hak_akses' => 'karywan',
                 'is_active' => true,
             ]
         );
@@ -64,6 +82,8 @@ class DatabaseSeeder extends Seeder
             ['account_id' => $cashAccount->account_id],
             ['current_balance' => $initialCashBalance]
         );
+
+        $this->call(QrisAccountSeeder::class);
 
         $expenseType = TransactionType::query()->firstOrCreate(
             ['transaction_type_code' => 'OUT'],

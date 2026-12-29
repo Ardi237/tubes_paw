@@ -32,8 +32,10 @@
     <div class="dashboard-section-heading"><h2 id="inventory-period-title">Kinerja Periode</h2></div>
     <div class="dashboard-metrics">
         <x-ui.metric-card label="Total Penjualan">Rp {{ number_format((float) $sales->total_sales, 0, ',', '.') }}</x-ui.metric-card>
-        <x-ui.metric-card label="Uang Masuk">Rp {{ number_format((float) $finance->total_money_in, 0, ',', '.') }}</x-ui.metric-card>
-        <x-ui.metric-card label="Uang Keluar">Rp {{ number_format((float) $finance->total_money_out, 0, ',', '.') }}</x-ui.metric-card>
+        @if ($finance)
+            <x-ui.metric-card label="Uang Masuk">Rp {{ number_format((float) $finance->total_money_in, 0, ',', '.') }}</x-ui.metric-card>
+            <x-ui.metric-card label="Uang Keluar">Rp {{ number_format((float) $finance->total_money_out, 0, ',', '.') }}</x-ui.metric-card>
+        @endif
     </div>
 </section>
 

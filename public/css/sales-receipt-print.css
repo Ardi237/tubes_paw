@@ -1,0 +1,20 @@
+@page { margin: 4mm; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 20px; background: #fff; color: #111; font: 12px/1.35 "Courier New", monospace; }
+.receipt { width: 72mm; max-width: 100%; margin: auto; padding: 10px; border: 1px solid #111; overflow-wrap: anywhere; }
+header, footer { text-align: center; }
+header h1 { margin: 0; font-size: 15px; text-transform: uppercase; }
+header p { margin: 4px 0; white-space: pre-line; }
+.divider { border-top: 1px dashed #111; margin: 9px 0; }
+.meta, .line, .item div { display: flex; justify-content: space-between; gap: 8px; }
+.meta { margin: 3px 0; }
+.meta span:last-child, .meta strong, .line span:last-child, .line strong:last-child { text-align: right; }
+.item { margin: 7px 0; }
+.item strong { display: block; font-weight: normal; }
+.item small { display: block; }
+.line { margin: 3px 0; }
+.total { font-size: 14px; border-top: 1px solid #111; padding-top: 5px; }
+footer { font-weight: bold; }
+.print-actions { margin: 14px auto; width: 72mm; display: flex; gap: 8px; }
+.print-actions a, .print-actions button { color: #111; background: #fff; border: 1px solid #111; padding: 8px; font: inherit; text-decoration: none; cursor: pointer; }
+@media print { body { padding: 0; } .receipt { width: 72mm; max-width: none; padding: 0; border: 0; } .print-actions { display: none; } }

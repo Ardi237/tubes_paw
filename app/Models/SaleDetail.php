@@ -18,6 +18,7 @@ class SaleDetail extends Model
         'unit_price',
         'discount_amount',
         'subtotal',
+        'item_name_snapshot',
     ];
 
     protected function casts(): array

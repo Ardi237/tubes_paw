@@ -4,6 +4,7 @@
 
 @section('content')
 <x-ui.list-header title="Penjualan" description="Buat dan pantau penjualan barang maupun jasa.">
+    <a href="{{ route('sales.titip.index') }}" class="btn btn-secondary">Cari Pesanan Titip</a>
     <a href="{{ route('sales.create') }}" class="btn">Buat Penjualan</a>
 </x-ui.list-header>
 

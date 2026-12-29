@@ -1,0 +1,11 @@
+.sales-payment-form { display: grid; gap: 14px; width: min(100%, 520px); }
+.sales-payment-form [hidden] { display: none !important; }
+.sales-payment-form .form-group { margin: 0; }
+.sales-payment-total, .sales-payment-change { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.sales-payment-total { padding: 12px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.sales-payment-total strong { font-size: 22px; }
+.sales-payment-change { margin-top: 8px; font-weight: 700; }
+.sales-payment-confirm { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; font-weight: 600; }
+.sales-payment-confirm input { width: auto; margin-top: 5px; }
+[data-cash-warning] { color: var(--danger); }
+@media (max-width: 600px) { .sales-payment-form { width: 100%; } }
