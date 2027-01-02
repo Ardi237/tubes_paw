@@ -9,8 +9,8 @@ use App\Http\Controllers\FinanceTransactionController;
 use App\Http\Controllers\InventoryReportController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductSalesReportController;
-use App\Http\Controllers\PurchasePriceHistoryController;
 use App\Http\Controllers\PurchaseController;
+use App\Http\Controllers\PurchasePriceHistoryController;
 use App\Http\Controllers\PurchaseReportController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\ServiceVariantController;
@@ -86,6 +86,8 @@ Route::middleware('auth')->group(function (): void {
 
         Route::get('/products/purchase-history', [PurchasePriceHistoryController::class, 'index'])
             ->name('products.purchase-history');
+        Route::get('/products/suggestions', [ProductController::class, 'suggestions'])
+            ->name('products.suggestions');
         Route::resource('products', ProductController::class);
 
         Route::post('/products/{product}/variants', [ServiceVariantController::class, 'store'])
@@ -111,6 +113,12 @@ Route::middleware('auth')->group(function (): void {
             ->name('purchases.report-export');
         Route::post('/purchases', [PurchaseController::class, 'store'])
             ->name('purchases.store');
+        Route::get('/purchases/groups/{groupNumber}', [PurchaseController::class, 'group'])
+            ->name('purchases.group');
+        Route::get('/purchases/{purchase}/po', [PurchaseController::class, 'po'])
+            ->name('purchases.po');
+        Route::get('/purchases/{purchase}/receipt', [PurchaseController::class, 'receipt'])
+            ->name('purchases.receipt');
         Route::get('/purchases/{purchase}', [PurchaseController::class, 'show'])
             ->name('purchases.show');
         Route::post('/purchases/{purchase}/submit', [PurchaseController::class, 'submit'])

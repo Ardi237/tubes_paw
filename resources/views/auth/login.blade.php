@@ -16,7 +16,7 @@
 
     <div class="login-card">
 
-        <div class="login-logo">YF</div>
+        {{-- <div class="login-logo">YF</div> --}}
 
         <h1>Yunus Fotocopy</h1>
 

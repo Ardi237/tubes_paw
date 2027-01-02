@@ -16,6 +16,8 @@ class GoodsSupplier extends Model
         'supplier_id',
         'supplier_product_code',
         'supplier_product_name',
+        'purchase_unit_name',
+        'stock_unit_name',
         'conversion_quantity',
         'purchase_price',
         'minimum_order_quantity',

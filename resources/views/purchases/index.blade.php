@@ -57,7 +57,7 @@
                         <td>{{ $purchases->firstItem() + $loop->index }}</td>
                         <td>{{ $purchase->purchase_number }}</td>
                         <td>{{ $purchase->purchase_date->format('d-m-Y') }}</td>
-                        <td>{{ $purchase->supplier->supplier_name }}</td>
+                        <td>{{ $purchase->supplier_name_snapshot ?? $purchase->supplier?->supplier_name ?? '—' }}</td>
                         <td class="cell-number">Rp {{ number_format((float) $purchase->total_amount, 0, ',', '.') }}</td>
                         <td><x-ui.status :value="$purchase->status" /></td>
                         <td><a href="{{ route('purchases.show', $purchase->purchase_id) }}" class="btn btn-secondary btn-sm">Detail</a></td>

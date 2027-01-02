@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Good;
 use App\Models\Product;
 use App\Services\ProductService;
 use Illuminate\Http\Request;
@@ -59,7 +60,50 @@ class ProductController extends Controller
 
     public function create()
     {
-        return view('products.create');
+        $availableGoods = Good::query()
+            ->with('goodsSuppliers.supplier')
+            ->whereNull('product_id')
+            ->where('is_active', true)
+            ->orderBy('goods_id')
+            ->get();
+
+        return view('products.create', compact('availableGoods'));
+    }
+
+    public function suggestions(Request $request)
+    {
+        $data = $request->validate([
+            'q' => ['required', 'string', 'min:2', 'max:100'],
+            'type' => ['nullable', Rule::in(['goods', 'service'])],
+        ]);
+        $terms = collect(preg_split('/\s+/u', trim($data['q'])))
+            ->filter(fn ($term) => mb_strlen($term) >= 2)->take(5);
+
+        if ($terms->isEmpty()) {
+            return response()->json([]);
+        }
+
+        $products = Product::query()
+            ->when($data['type'] ?? null, fn ($query, $type) => $query->where('product_type', $type))
+            ->where(function ($query) use ($terms, $data) {
+                $query->where('product_code', trim($data['q']));
+
+                foreach ($terms as $term) {
+                    $term = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($term));
+                    $query->orWhereRaw("LOWER(product_name) LIKE ? ESCAPE '!'", ['%'.$term.'%']);
+                }
+            })
+            ->orderBy('product_name')
+            ->limit(6)
+            ->get(['product_id', 'product_code', 'product_name', 'product_type', 'is_active']);
+
+        return response()->json($products->map(fn (Product $product) => [
+            'code' => $product->product_code,
+            'name' => $product->product_name,
+            'type' => $product->product_type,
+            'active' => $product->is_active,
+            'url' => route('products.show', $product),
+        ]));
     }
 
     public function show(Product $product)
@@ -80,6 +124,13 @@ class ProductController extends Controller
             'description' => 'nullable|string',
             'selling_price' => 'required|numeric|decimal:0,2|min:0',
             'product_type' => 'required|in:goods,service',
+            'goods_id' => [
+                'nullable',
+                'prohibited_unless:product_type,goods',
+                'integer',
+                Rule::exists('goods', 'goods_id')->where(fn ($query) => $query
+                    ->whereNull('product_id')->where('is_active', true)),
+            ],
             'minimum_stock' => 'required_if:product_type,goods|nullable|integer|min:0',
             'unit_name' => 'required_if:product_type,service|nullable|string|max:30',
             'is_active' => 'sometimes|boolean',
@@ -114,6 +165,8 @@ class ProductController extends Controller
             'product_name' => 'required|string|max:100',
             'description' => 'nullable|string',
             'selling_price' => 'required|numeric|decimal:0,2|min:0',
+            'product_type' => ['sometimes', Rule::in([$product->product_type])],
+            'goods_id' => ['prohibited'],
             'minimum_stock' => [
                 Rule::requiredIf($product->product_type === 'goods'),
                 'nullable',

@@ -20,6 +20,12 @@ class PurchaseDetail extends Model
         'conversion_quantity',
         'purchase_price',
         'subtotal',
+        'product_code_snapshot',
+        'item_name_snapshot',
+        'supplier_product_code_snapshot',
+        'supplier_product_name_snapshot',
+        'purchase_unit_name_snapshot',
+        'stock_unit_name_snapshot',
     ];
 
     protected function casts(): array

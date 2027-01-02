@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\GoodsSupplier;
 use App\Models\Purchase;
 use App\Models\Supplier;
+use App\Services\PurchaseCheckoutService;
 use App\Services\PurchaseService;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -72,36 +73,52 @@ class PurchaseController extends Controller
             })
             ->get();
 
+        $paymentAccounts = Account::query()->with('balance')->where('is_active', true)
+            ->whereHas('balance')->orderBy('account_name')->get();
+
         return view(
             'purchases.create',
-            compact('suppliers', 'goodsSuppliers')
+            compact('suppliers', 'goodsSuppliers', 'paymentAccounts')
         );
     }
 
-    public function store(Request $request)
+    public function store(Request $request, PurchaseCheckoutService $checkoutService)
     {
-        $data = $request->validate([
-            'supplier_id' => 'required|exists:suppliers,supplier_id',
-            'purchase_date' => 'required|date',
-            'notes' => 'nullable|string',
-
-            'details' => 'required|array|min:1',
-
-            'details.*.goods_supplier_id' => 'required|exists:goods_suppliers,goods_supplier_id',
-
-            'details.*.quantity' => 'required|integer|min:1',
-
-            'details.*.purchase_price' => 'nullable|numeric|decimal:0,2|min:0',
-        ]);
-
-        $purchase = $this->purchaseService->createDraft(
-            $data,
-            (int) Auth::id()
-        );
+        $purchases = $checkoutService->confirm($request->all(), (int) Auth::id());
 
         return redirect()
-            ->route('purchases.show', $purchase->purchase_id)
-            ->with('success', 'Draft pembelian berhasil disimpan.');
+            ->route('purchases.group', $purchases->first()->purchase_group_number)
+            ->with('success', 'Pembelian selesai. Barang diterima dan pembayaran sudah dicatat.');
+    }
+
+    public function group(string $groupNumber)
+    {
+        $purchases = Purchase::query()->where('purchase_group_number', $groupNumber)
+            ->orderBy('supplier_id')->get();
+        abort_if($purchases->isEmpty(), 404);
+
+        return view('purchases.group', compact('purchases', 'groupNumber'));
+    }
+
+    public function po(Purchase $purchase)
+    {
+        return $this->document($purchase, 'po');
+    }
+
+    public function receipt(Purchase $purchase)
+    {
+        abort_unless($purchase->status === 'posted' && $purchase->transaction_id !== null, 404);
+
+        return $this->document($purchase, 'receipt');
+    }
+
+    private function document(Purchase $purchase, string $documentType)
+    {
+        $purchase->load('details', 'transaction');
+        abort_if($purchase->document_snapshotted_at === null || $purchase->store_name_snapshot === null ||
+            $purchase->details->contains(fn ($detail) => $detail->item_name_snapshot === null), 409, 'Snapshot dokumen pembelian belum lengkap.');
+
+        return view('purchases.document', compact('purchase', 'documentType'));
     }
 
     public function show(Purchase $purchase)
