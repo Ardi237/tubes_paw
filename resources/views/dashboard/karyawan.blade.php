@@ -17,7 +17,6 @@
         <a class="btn" href="{{ route('sales.create') }}">Buat Penjualan</a>
         <a class="btn btn-secondary" href="{{ route('sales.index') }}">Daftar Penjualan</a>
         <a class="btn btn-secondary" href="{{ route('inventory.dashboard') }}">Lihat Persediaan</a>
-        <a class="btn btn-secondary" href="{{ route('inventory.sales-report') }}">Laporan Penjualan</a>
     </div>
 </div>
 @endsection

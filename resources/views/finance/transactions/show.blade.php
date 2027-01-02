@@ -23,26 +23,22 @@
     <p class="detail-note"><strong>Keterangan:</strong> {{ $transaction->description ?: '—' }}</p>
 
     <section class="detail-section">
-    <h2>Perubahan Saldo</h2>
+    <h2>Rincian Uang</h2>
     <div class="table-responsive">
         <table class="data-table">
             <thead>
                 <tr>
                     <th scope="col">Akun</th>
-                    <th scope="col">Saldo Sebelum</th>
                     <th scope="col">Uang Masuk</th>
                     <th scope="col">Uang Keluar</th>
-                    <th scope="col">Saldo Sesudah</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($transaction->details as $detail)
                     <tr>
-                        <td>{{ $detail->account->account_name }}</td>
-                        <td class="cell-number">Rp {{ number_format((float) $detail->balance_before, 2, ',', '.') }}</td>
+                        <td>{{ $detail->account?->account_name ?? '—' }}</td>
                         <td class="cell-number text-success">Rp {{ number_format((float) $detail->money_in, 2, ',', '.') }}</td>
                         <td class="cell-number text-danger">Rp {{ number_format((float) $detail->money_out, 2, ',', '.') }}</td>
-                        <td class="cell-number">Rp {{ number_format((float) $detail->balance_after, 2, ',', '.') }}</td>
                     </tr>
                 @endforeach
             </tbody>
@@ -69,7 +65,7 @@
         <section class="detail-section">
         <h2>Reversal Transaksi</h2>
         <p>Reversal membuat transaksi lawan. Transaksi asli tetap tersimpan.</p>
-        <form method="POST" action="{{ route('finance.transactions.reverse', $transaction) }}" data-confirm-title="Buat reversal transaksi?" data-confirm-message="Transaksi lawan akan dicatat dan saldo diperbarui. Transaksi asli tetap tersimpan." data-confirm-action="Ya, buat reversal" data-confirm-tone="danger">
+        <form method="POST" action="{{ route('finance.transactions.reverse', $transaction) }}" data-confirm-title="Buat reversal transaksi?" data-confirm-message="Transaksi lawan akan dicatat. Transaksi asli tetap tersimpan." data-confirm-action="Ya, buat reversal" data-confirm-tone="danger">
             @csrf
             <div class="form-group">
                 <label for="reason">Alasan reversal</label>

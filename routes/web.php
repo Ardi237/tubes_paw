@@ -73,8 +73,6 @@ Route::middleware('auth')->group(function (): void {
             ->name('finance.transactions.show');
         Route::post('/finance/transactions/{transaction}/reverse', [FinanceTransactionController::class, 'reverse'])
             ->name('finance.transactions.reverse');
-        Route::get('/finance/reconciliation', [FinanceTransactionController::class, 'reconciliation'])
-            ->name('finance.reconciliation');
         Route::get('/finance/categories', [FinanceCategoryController::class, 'index'])
             ->name('finance.categories.index');
         Route::post('/finance/categories', [FinanceCategoryController::class, 'store'])
@@ -154,11 +152,15 @@ Route::middleware('auth')->group(function (): void {
                 ->name('stock-export');
             Route::get('/low-stock', [InventoryReportController::class, 'lowStock'])
                 ->name('low-stock');
-            Route::get('/sales-report', [InventoryReportController::class, 'salesReport'])
-                ->name('sales-report');
-            Route::get('/sales-report/export', [InventoryReportController::class, 'exportSales'])
-                ->name('sales-export');
-            Route::get('/product-sales-report', [ProductSalesReportController::class, 'index'])
-                ->name('product-sales-report');
+
+            // REV-07: laporan penjualan hanya untuk owner.
+            Route::middleware('role:owner')->group(function (): void {
+                Route::get('/sales-report', [InventoryReportController::class, 'salesReport'])
+                    ->name('sales-report');
+                Route::get('/sales-report/export', [InventoryReportController::class, 'exportSales'])
+                    ->name('sales-export');
+                Route::get('/product-sales-report', [ProductSalesReportController::class, 'index'])
+                    ->name('product-sales-report');
+            });
         });
 });

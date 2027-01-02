@@ -41,12 +41,6 @@ class PurchasePostingService
                 ]);
             }
 
-            if ($lockedPurchase->payment_account_id === null) {
-                throw ValidationException::withMessages([
-                    'payment_account_id' => 'Pilih akun pembayaran sebelum mengajukan pembelian.',
-                ]);
-            }
-
             [$transactionType, $transactionCategory] = $this->financeMaster();
 
             $details = PurchaseDetail::query()
@@ -203,7 +197,6 @@ class PurchasePostingService
         return $purchase->fresh([
             'supplier',
             'user',
-            'paymentAccount.balance',
             'transaction.details.account',
             'details.good.product',
             'details.purchaseMovement.productMovement',

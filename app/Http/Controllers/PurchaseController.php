@@ -2,16 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Account;
 use App\Models\GoodsSupplier;
 use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Services\PurchaseCheckoutService;
 use App\Services\PurchaseService;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
 
 class PurchaseController extends Controller
 {
@@ -73,12 +70,9 @@ class PurchaseController extends Controller
             })
             ->get();
 
-        $paymentAccounts = Account::query()->with('balance')->where('is_active', true)
-            ->whereHas('balance')->orderBy('account_name')->get();
-
         return view(
             'purchases.create',
-            compact('suppliers', 'goodsSuppliers', 'paymentAccounts')
+            compact('suppliers', 'goodsSuppliers')
         );
     }
 
@@ -126,38 +120,18 @@ class PurchaseController extends Controller
         $purchase->load([
             'supplier',
             'user',
-            'paymentAccount.balance',
             'transaction',
             'details.good.product',
             'details.goodsSupplier',
             'details.purchaseMovement.productMovement',
         ]);
 
-        $paymentAccounts = Account::query()
-            ->with('balance')
-            ->where('is_active', true)
-            ->whereHas('balance')
-            ->orderBy('account_name')
-            ->get();
-
-        return view('purchases.show', compact('purchase', 'paymentAccounts'));
+        return view('purchases.show', compact('purchase'));
     }
 
-    public function submit(Request $request, Purchase $purchase)
+    public function submit(Purchase $purchase)
     {
-        $validated = $request->validate([
-            'payment_account_id' => [
-                'required',
-                'integer',
-                Rule::exists('account', 'account_id')
-                    ->where(fn (Builder $query) => $query->where('is_active', true)),
-            ],
-        ]);
-
-        $this->purchaseService->submit(
-            $purchase,
-            (int) $validated['payment_account_id']
-        );
+        $this->purchaseService->submit($purchase);
 
         return redirect()
             ->route('purchases.show', $purchase->purchase_id)

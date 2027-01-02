@@ -24,17 +24,6 @@
                 <label for="purchase_date">Tanggal Pembelian</label>
                 <input id="purchase_date" type="datetime-local" name="purchase_date" value="{{ old('purchase_date', now()->format('Y-m-d\TH:i')) }}" required>
             </div>
-            <div class="form-group">
-                <label for="payment_account_id">Bayar dari Akun</label>
-                <select id="payment_account_id" name="payment_account_id" required>
-                    <option value="">Pilih akun pembayaran</option>
-                    @foreach($paymentAccounts as $account)
-                        <option value="{{ $account->account_id }}" data-balance="{{ $account->balance->current_balance }}" @selected(old('payment_account_id') == $account->account_id)>
-                            {{ $account->account_name }} — Saldo Rp {{ number_format((float) $account->balance->current_balance, 2, ',', '.') }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
             <div class="form-group form-field-wide">
                 <label for="purchase_notes">Catatan</label>
                 <textarea id="purchase_notes" name="notes" maxlength="2000">{{ old('notes') }}</textarea>
@@ -60,17 +49,15 @@
             <tbody id="supplier_summary"></tbody>
         </table></div>
         <div class="detail-total"><span>Total Seluruh Pembelian</span><strong id="grand_total">Rp 0,00</strong></div>
-        <p id="balance_hint" class="form-hint"></p>
     </section>
     <section class="form-section">
         <label class="checkbox-field">
             <input type="checkbox" name="receipt_confirmed" value="1" required @checked(old('receipt_confirmed'))>
-            Barang sudah diterima lengkap dan pembayaran sudah dilakukan dari akun yang dipilih.
+            Barang sudah diterima lengkap dan pembayaran sudah dilakukan.
         </label>
-        @if($paymentAccounts->isEmpty())<p class="text-danger">Belum ada akun pembayaran aktif yang memiliki catatan saldo.</p>@endif
     </section>
     <div class="form-actions">
-        <button id="confirm_purchase" class="btn" type="submit" @disabled($paymentAccounts->isEmpty() || $goodsSuppliers->isEmpty())>Konfirmasi Pembelian</button>
+        <button id="confirm_purchase" class="btn" type="submit" @disabled($goodsSuppliers->isEmpty())>Konfirmasi Pembelian</button>
         <a href="{{ route('purchases.index') }}" class="btn btn-secondary">Batal</a>
     </div>
 </form>

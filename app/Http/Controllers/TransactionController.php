@@ -46,7 +46,7 @@ class TransactionController extends Controller
             'description' => ['nullable', 'string'],
             'details' => ['required', 'array', 'min:1'],
             'details.*.account_id' => [
-                'required',
+                'nullable',
                 'integer',
                 'distinct',
                 Rule::exists('account', 'account_id')

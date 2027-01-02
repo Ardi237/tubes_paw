@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Events\PurchaseSubmitted;
-use App\Models\Account;
 use App\Models\GoodsSupplier;
 use App\Models\Purchase;
 use App\Models\PurchaseDetail;
@@ -137,9 +136,9 @@ class PurchaseService
         });
     }
 
-    public function submit(Purchase $purchase, int $paymentAccountId): Purchase
+    public function submit(Purchase $purchase): Purchase
     {
-        return DB::transaction(function () use ($purchase, $paymentAccountId): Purchase {
+        return DB::transaction(function () use ($purchase): Purchase {
             $lockedPurchase = Purchase::where(
                 'purchase_id',
                 $purchase->purchase_id
@@ -155,18 +154,8 @@ class PurchaseService
                 ]);
             }
 
-            $paymentAccount = Account::query()->where('is_active', true)->find($paymentAccountId);
-
-            if (! $paymentAccount) {
-                throw ValidationException::withMessages([
-                    'payment_account_id' => 'Akun pembayaran aktif tidak ditemukan.',
-                ]);
-            }
-
             $lockedPurchase->update([
                 'status' => 'submitted',
-                'payment_account_id' => $paymentAccountId,
-                'payment_account_name_snapshot' => $paymentAccount->account_name,
                 'submitted_at' => now(),
             ]);
 
@@ -199,7 +188,6 @@ class PurchaseService
         return $purchase->fresh([
             'supplier',
             'user',
-            'paymentAccount.balance',
             'transaction.details.account',
             'details.good.product',
             'details.purchaseMovement.productMovement',

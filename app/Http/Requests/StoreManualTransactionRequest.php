@@ -31,7 +31,7 @@ class StoreManualTransactionRequest extends FormRequest
                         ->where('is_system', false)),
             ],
             'account_id' => [
-                'required',
+                'nullable',
                 'integer',
                 Rule::exists('account', 'account_id')
                     ->where(fn (Builder $query) => $query->where('is_active', true)),

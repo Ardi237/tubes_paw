@@ -57,7 +57,7 @@ class FinanceReportService
 
         return DB::table('transactions')
             ->join('transaction_details', 'transaction_details.transaction_id', '=', 'transactions.transaction_id')
-            ->join('account', 'account.account_id', '=', 'transaction_details.account_id')
+            ->leftJoin('account', 'account.account_id', '=', 'transaction_details.account_id')
             ->join('transaction_type', 'transaction_type.transaction_type_id', '=', 'transactions.transaction_type_id')
             ->join('transaction_categories', 'transaction_categories.transaction_categories_id', '=', 'transactions.transaction_categories_id')
             ->whereDate('transactions.transaction_date', '>=', $filters['start_date'])

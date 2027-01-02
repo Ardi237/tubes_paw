@@ -88,7 +88,7 @@
             </div>
         @endif
         @unless($isEmployee)
-            <p>{{ $isAcceptedTitip ? 'Pesanan belum dibayar dan belum menambah saldo. Pembayaran dapat dilakukan sekarang atau saat pengambilan.' : 'Draft ini belum memengaruhi stok atau saldo akun. Posting akan mengurangi stok barang dan mencatat pembayaran. Jasa tidak mengubah stok.' }}</p>
+            <p>{{ $isAcceptedTitip ? 'Pesanan belum dibayar dan belum tercatat sebagai pemasukan. Pembayaran dapat dilakukan sekarang atau saat pengambilan.' : 'Draft ini belum memengaruhi stok atau keuangan. Posting akan mengurangi stok barang dan mencatat pembayaran. Jasa tidak mengubah stok.' }}</p>
         @endunless
         <div class="detail-action-form">
             @include('sales._payment_form')
@@ -104,11 +104,6 @@
                 <button type="submit" class="btn btn-danger">{{ $isAcceptedTitip ? 'Batalkan Pesanan' : ($isEmployee ? 'Batalkan' : 'Batalkan Draft') }}</button>
             </form>
         </div>
-        @if(! $isEmployee && $paymentAccounts->isEmpty())
-            <p class="text-danger">Belum ada akun penerimaan aktif yang memiliki saldo.</p>
-        @elseif($isEmployee && ! $hasCashAccount && $paymentAccounts->isEmpty())
-            <p class="text-danger">Belum ada akun penerimaan yang dapat digunakan. Hubungi owner.</p>
-        @endif
     </div>
 @elseif($sale->status === 'cancelled')
     <div class="card detail-action-card">

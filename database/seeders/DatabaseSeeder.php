@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Account;
-use App\Models\AccountBalance;
 use App\Models\AccountType;
 use App\Models\SysUser;
 use App\Models\TransactionCategory;
@@ -20,7 +19,6 @@ class DatabaseSeeder extends Seeder
     {
         $ownerPassword = (string) env('SEED_OWNER_PASSWORD', 'password');
         $karyawanPassword = (string) env('SEED_KARYAWAN_PASSWORD', 'password');
-        $initialCashBalance = (string) env('SEED_CASH_BALANCE', '10000000.00');
 
         if (app()->isProduction() && $ownerPassword === 'password') {
             throw new RuntimeException(
@@ -32,10 +30,6 @@ class DatabaseSeeder extends Seeder
             throw new RuntimeException(
                 'SEED_KARYAWAN_PASSWORD wajib diatur ke password yang aman pada environment production.'
             );
-        }
-
-        if (! is_numeric($initialCashBalance) || (float) $initialCashBalance < 0) {
-            throw new RuntimeException('SEED_CASH_BALANCE harus berupa angka nol atau lebih besar.');
         }
 
         $owner = SysUser::query()->firstOrCreate(
@@ -77,13 +71,6 @@ class DatabaseSeeder extends Seeder
                 'is_active' => true,
             ]
         );
-
-        AccountBalance::query()->firstOrCreate(
-            ['account_id' => $cashAccount->account_id],
-            ['current_balance' => $initialCashBalance]
-        );
-
-        $this->call(QrisAccountSeeder::class);
 
         $expenseType = TransactionType::query()->firstOrCreate(
             ['transaction_type_code' => 'OUT'],

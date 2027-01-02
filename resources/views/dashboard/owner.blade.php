@@ -22,7 +22,7 @@
         </div>
         <div class="report-filter-actions"><button type="submit" class="btn">Terapkan Periode</button></div>
     </form>
-    <p class="report-note">Periode berlaku untuk penjualan, arus kas, dan aktivitas. Saldo dan jumlah data master menunjukkan kondisi saat ini.</p>
+    <p class="report-note">Periode berlaku untuk penjualan, arus kas, dan aktivitas. Jumlah data master menunjukkan kondisi saat ini.</p>
 </div>
 
 <section class="dashboard-section" aria-labelledby="owner-period-title">
@@ -37,7 +37,6 @@
 <section class="dashboard-section" aria-labelledby="owner-current-title">
     <div class="dashboard-section-heading"><h2 id="owner-current-title">Kondisi Saat Ini</h2></div>
     <div class="dashboard-metrics">
-        <x-ui.metric-card label="Saldo Keuangan" note="Gabungan akun aktif" :tone="(float) $totalBalance < 0 ? 'danger' : null">Rp {{ number_format((float) $totalBalance, 0, ',', '.') }}</x-ui.metric-card>
         <x-ui.metric-card label="Total Produk" note="Produk aktif">{{ $totalProducts }}</x-ui.metric-card>
         <x-ui.metric-card label="Total Supplier" note="Supplier aktif">{{ $totalSuppliers }}</x-ui.metric-card>
     </div>

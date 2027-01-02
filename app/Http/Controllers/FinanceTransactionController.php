@@ -8,7 +8,6 @@ use App\Models\Account;
 use App\Models\Transaction;
 use App\Models\TransactionCategory;
 use App\Models\TransactionType;
-use App\Services\FinanceReconciliationService;
 use App\Services\FinanceReversalService;
 use App\Services\ManualFinanceService;
 use Illuminate\Http\RedirectResponse;
@@ -30,9 +29,7 @@ class FinanceTransactionController extends Controller
             ->orderBy('transaction_categories_name')
             ->get();
         $accounts = Account::query()
-            ->with('balance')
             ->where('is_active', true)
-            ->whereHas('balance')
             ->orderBy('account_name')
             ->get();
 
@@ -84,12 +81,5 @@ class FinanceTransactionController extends Controller
         return redirect()
             ->route('finance.transactions.show', $reversal->reversal_transaction_id)
             ->with('success', 'Reversal berhasil dibuat tanpa mengubah transaksi asli.');
-    }
-
-    public function reconciliation(FinanceReconciliationService $service): View
-    {
-        $results = $service->reconcile();
-
-        return view('finance.reconciliation', compact('results'));
     }
 }

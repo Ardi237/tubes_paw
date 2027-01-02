@@ -3,7 +3,6 @@
     if (!form) return;
     const items = document.getElementById('purchase_items');
     const addButton = document.getElementById('add_item');
-    const account = document.getElementById('payment_account_id');
     const button = document.getElementById('confirm_purchase');
     const money = cents => 'Rp ' + (cents / 100).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     let busy = false;
@@ -82,15 +81,9 @@
             summary.append(row);
         }
         document.getElementById('grand_total').textContent = money(total);
-        const balance = Math.round(Number(account.selectedOptions[0]?.dataset.balance || 0) * 100);
-        const insufficient = Boolean(account.value) && total > balance;
         const validTotal = Number.isSafeInteger(total) && total > 0 && total <= 999999999999999;
-        const hint = document.getElementById('balance_hint');
-        hint.textContent = !account.value ? 'Pilih akun sumber pembayaran.' : insufficient
-            ? 'Saldo tidak cukup untuk seluruh pembelian.' : `Perkiraan sisa saldo: ${money(balance - total)}.`;
-        hint.classList.toggle('text-danger', insufficient);
-        button.disabled = busy || !complete || !validTotal || insufficient || account.options.length <= 1 || Array.from(groups.values()).some(group => group.total <= 0);
-        form.dataset.confirmMessage = `${groups.size} supplier, total ${money(total)}. Stok akan bertambah dan saldo akun berkurang. Pastikan barang diterima dan pembayaran sudah dilakukan.`;
+        button.disabled = busy || !complete || !validTotal || Array.from(groups.values()).some(group => group.total <= 0);
+        form.dataset.confirmMessage = `${groups.size} supplier, total ${money(total)}. Stok akan bertambah dan uang keluar akan dicatat. Pastikan barang diterima dan pembayaran sudah dilakukan.`;
     }
 
     addButton.addEventListener('click', () => {
@@ -127,7 +120,6 @@
         }
         refresh();
     });
-    account.addEventListener('change', refresh);
     document.addEventListener('submit', event => {
         if (event.target !== form || form.dataset.confirmApproved !== 'true') return;
         if (busy) { event.preventDefault(); return; }

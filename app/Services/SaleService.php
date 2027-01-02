@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Events\SaleSubmitted;
 use App\Models\Good;
-use App\Models\Account;
 use App\Models\Sale;
 use App\Models\SaleDetail;
 use App\Models\SaleGood;
@@ -152,9 +151,9 @@ class SaleService
         }, 3);
     }
 
-    public function submit(Sale $sale, int $paymentAccountId, array $paymentData): Sale
+    public function submit(Sale $sale, array $paymentData): Sale
     {
-        return DB::transaction(function () use ($sale, $paymentAccountId, $paymentData): Sale {
+        return DB::transaction(function () use ($sale, $paymentData): Sale {
             $lockedSale = Sale::query()
                 ->whereKey($sale->sales_id)
                 ->lockForUpdate()
@@ -180,25 +179,6 @@ class SaleService
             $method = $paymentData['payment_method'] ?? null;
             if (! in_array($method, ['cash', 'non_cash'], true)) {
                 throw ValidationException::withMessages(['payment_method' => 'Metode pembayaran tidak valid.']);
-            }
-
-            $account = Account::query()
-                ->with('accountType')
-                ->whereKey($paymentAccountId)
-                ->where('is_active', true)
-                ->whereHas('balance')
-                ->lockForUpdate()
-                ->first();
-            if (! $account || ! $account->accountType?->is_active
-                || (($account->accountType->account_type_code === 'CASH') !== ($method === 'cash'))) {
-                throw ValidationException::withMessages(['payment_account_id' => 'Akun penerimaan tidak sesuai dengan metode pembayaran.']);
-            }
-            if ($lockedSale->order_mode === Sale::ORDER_MODE_TITIP
-                && $method === 'non_cash'
-                && $account->accountType->account_type_code !== 'QRIS') {
-                throw ValidationException::withMessages([
-                    'payment_account_id' => 'Pembayaran non-tunai pesanan titip harus masuk ke akun QRIS.',
-                ]);
             }
 
             $details = $lockedSale->details()->lockForUpdate()->get();
@@ -249,7 +229,6 @@ class SaleService
 
             $lockedSale->update([
                 'status' => Sale::STATUS_SUBMITTED,
-                'payment_account_id' => $paymentAccountId,
                 'submitted_at' => now(),
             ]);
 
@@ -482,7 +461,6 @@ class SaleService
     {
         return $sale->fresh([
             'user',
-            'paymentAccount.balance',
             'transaction.details.account',
             'details.saleGood.good.product',
             'details.saleService.serviceVariant.service.product',

@@ -49,12 +49,12 @@
     </div>
 
     <div class="form-group">
-        <label for="account_id">Akun</label>
-        <select id="account_id" name="account_id" required>
-            <option value="">Pilih akun</option>
+        <label for="account_id">Akun <small>(opsional)</small></label>
+        <select id="account_id" name="account_id">
+            <option value="">Tanpa akun</option>
             @foreach($accounts as $account)
                 <option value="{{ $account->account_id }}" @selected(old('account_id') == $account->account_id)>
-                    {{ $account->account_name }} — Saldo Rp {{ number_format((float) $account->balance->current_balance, 0, ',', '.') }}
+                    {{ $account->account_name }}
                 </option>
             @endforeach
         </select>
@@ -78,7 +78,7 @@
     </section>
 
     <div class="form-actions">
-        <button class="btn" type="submit" @disabled($categories->isEmpty() || $accounts->isEmpty())>Posting Transaksi</button>
+        <button class="btn" type="submit" @disabled($categories->isEmpty())>Posting Transaksi</button>
         <a class="btn btn-secondary" href="{{ route('finance.index') }}">Batal</a>
     </div>
 </form>

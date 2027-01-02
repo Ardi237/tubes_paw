@@ -5,7 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Account extends Model
 {
@@ -36,11 +35,6 @@ class Account extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(SysUser::class, 'user_id', 'user_id');
-    }
-
-    public function balance(): HasOne
-    {
-        return $this->hasOne(AccountBalance::class, 'account_id', 'account_id');
     }
 
     public function transactionDetails(): HasMany

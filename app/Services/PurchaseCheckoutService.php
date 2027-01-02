@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\AccountBalance;
 use App\Models\Good;
 use App\Models\GoodsSupplier;
 use App\Models\Purchase;
@@ -28,7 +27,6 @@ class PurchaseCheckoutService
         $data = Validator::make($input, [
             'checkout_key' => ['required', 'uuid'],
             'purchase_date' => ['required', 'date'],
-            'payment_account_id' => ['required', 'integer', 'min:1'],
             'receipt_confirmed' => ['required', 'accepted'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'details' => ['required', 'array', 'list', 'min:1', 'max:100'],
@@ -39,7 +37,6 @@ class PurchaseCheckoutService
 
         $canonical = [
             'purchase_date' => Carbon::parse($data['purchase_date'])->toDateTimeString(),
-            'payment_account_id' => (int) $data['payment_account_id'],
             'notes' => trim($data['notes'] ?? '') ?: null,
             'details' => collect($data['details'])->map(fn ($item) => [
                 'goods_supplier_id' => (int) $item['goods_supplier_id'],
@@ -128,15 +125,6 @@ class PurchaseCheckoutService
                 }
             }
 
-            $balance = AccountBalance::query()->where('account_id', $canonical['payment_account_id'])
-                ->whereHas('account', fn ($query) => $query->where('is_active', true))
-                ->lockForUpdate()->first();
-            if (! $balance || $this->toCents($balance->current_balance) < $totalCents) {
-                throw ValidationException::withMessages([
-                    'payment_account_id' => 'Akun pembayaran tidak tersedia atau saldonya tidak cukup untuk seluruh pembelian.',
-                ]);
-            }
-
             ksort($groups, SORT_NUMERIC);
             foreach ($groups as $supplierId => $group) {
                 $purchase = $this->purchaseService->createDraft([
@@ -145,7 +133,7 @@ class PurchaseCheckoutService
                     'notes' => $canonical['notes'],
                     'details' => $group['details'],
                 ], $userId, $checkout->purchase_group_number);
-                $posted = $this->purchaseService->submit($purchase, $canonical['payment_account_id']);
+                $posted = $this->purchaseService->submit($purchase);
                 if ($posted->status !== 'posted' || $posted->transaction_id === null) {
                     throw new RuntimeException('Pembelian belum berhasil diposting. Seluruh konfirmasi dibatalkan.');
                 }
@@ -172,7 +160,7 @@ class PurchaseCheckoutService
     {
         $amount = (string) $amount;
         if (! preg_match('/^\d{1,13}(?:\.\d{1,2})?$/D', $amount)) {
-            throw ValidationException::withMessages(['details' => 'Nominal harga atau saldo tidak valid.']);
+            throw ValidationException::withMessages(['details' => 'Nominal harga tidak valid.']);
         }
         [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
 

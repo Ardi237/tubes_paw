@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ReportFilterRequest;
 use App\Models\Account;
-use App\Models\AccountBalance;
 use App\Models\TransactionCategory;
 use App\Models\TransactionType;
 use App\Services\Reports\FinanceReportService;
@@ -20,14 +19,11 @@ class FinanceOverviewController extends Controller
     {
         $filters = $request->filters();
         $accounts = Account::query()
-            ->with(['accountType', 'balance'])
+            ->with('accountType')
             ->orderByDesc('is_active')
             ->orderBy('account_name')
             ->get();
 
-        $totalBalance = AccountBalance::query()
-            ->whereHas('account', fn ($query) => $query->where('is_active', true))
-            ->sum('current_balance');
         $summary = $this->financeReportService->summary($filters);
         $transactions = $this->financeReportService
             ->query($filters)
@@ -39,7 +35,6 @@ class FinanceOverviewController extends Controller
         return view('finance.index', compact(
             'filters',
             'accounts',
-            'totalBalance',
             'summary',
             'transactions',
             'transactionTypes',

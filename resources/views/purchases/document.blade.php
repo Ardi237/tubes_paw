@@ -50,7 +50,9 @@
     <section class="summary">
         <div class="grand-total"><strong>Total Pembelian</strong><strong>{{ $money($purchase->total_amount) }}</strong></div>
         @if($isReceipt)
-            <div><span>Dibayar dari</span><span>{{ $purchase->payment_account_name_snapshot ?? 'Tidak tercatat' }}</span></div>
+            @if($purchase->payment_account_name_snapshot)
+                <div><span>Dibayar dari</span><span>{{ $purchase->payment_account_name_snapshot }}</span></div>
+            @endif
             <div><span>Waktu pencatatan pembayaran</span><span>{{ $purchase->posted_at?->format('d-m-Y H:i') ?? 'Tidak tercatat' }}</span></div>
             <div><span>Pembayaran</span><span>{{ $money($purchase->total_amount) }}</span></div>
             <div><span>Sisa tagihan</span><span>{{ $money(0) }}</span></div>

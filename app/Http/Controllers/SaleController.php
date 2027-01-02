@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreSaleRequest;
 use App\Http\Requests\StoreTitipOrderRequest;
 use App\Http\Requests\UpdateSaleRequest;
-use App\Models\Account;
 use App\Models\Good;
 use App\Models\Sale;
 use App\Models\ServiceVariant;
@@ -99,28 +98,7 @@ class SaleController extends Controller
             'details.saleService.serviceVariant.service.product',
         ]);
 
-        $paymentAccounts = Account::query()
-            ->with('accountType')
-            ->where('is_active', true)
-            ->whereHas('balance')
-            ->whereHas('accountType', fn ($query) => $query->where('is_active', true))
-            ->when($sale->order_mode === Sale::ORDER_MODE_TITIP, function ($query): void {
-                $query->whereHas('accountType', fn ($type) => $type->whereIn('account_type_code', ['CASH', 'QRIS']));
-            })
-            ->when(Auth::user()->hak_akses === 'karywan', function ($query): void {
-                $query->whereHas('accountType', fn ($type) => $type->where('account_type_code', '!=', 'CASH'));
-            })
-            ->orderBy('account_name')
-            ->get();
-
-        $hasCashAccount = Account::query()
-            ->where('account_name', 'Kas Utama')
-            ->where('is_active', true)
-            ->whereHas('balance')
-            ->whereHas('accountType', fn ($query) => $query->where('account_type_code', 'CASH')->where('is_active', true))
-            ->exists();
-
-        return view('sales.show', compact('sale', 'paymentAccounts', 'hasCashAccount'));
+        return view('sales.show', compact('sale'));
     }
 
     public function edit(Sale $sale): View
@@ -178,52 +156,9 @@ class SaleController extends Controller
             'cash_received' => [Rule::requiredIf($request->input('payment_method') === 'cash'), 'nullable', 'numeric', 'decimal:0,2', 'min:0'],
             'payment_confirmed' => $request->input('payment_method') === 'non_cash' ? ['accepted'] : ['nullable'],
             'payment_reference' => ['nullable', 'string', 'max:100'],
-            'payment_account_id' => ['nullable', 'integer'],
         ]);
 
-        $method = $validated['payment_method'];
-        if ($request->user()->hak_akses === 'karywan' && $method === 'cash') {
-            $paymentAccountId = Account::query()
-                ->where('account_name', 'Kas Utama')
-                ->where('is_active', true)
-                ->whereHas('balance')
-                ->whereHas('accountType', fn ($query) => $query->where('account_type_code', 'CASH')->where('is_active', true))
-                ->value('account_id');
-
-            if ($paymentAccountId === null) {
-                throw ValidationException::withMessages([
-                    'payment_account_id' => 'Akun Kas Utama tidak tersedia. Hubungi owner.',
-                ]);
-            }
-        } else {
-            $paymentAccountId = (int) ($validated['payment_account_id'] ?? 0);
-            $account = Account::query()
-                ->with('accountType')
-                ->whereKey($paymentAccountId)
-                ->where('is_active', true)
-                ->whereHas('balance')
-                ->whereHas('accountType', fn ($query) => $query->where('is_active', true))
-                ->first();
-
-            $isCashAccount = $account?->accountType?->account_type_code === 'CASH';
-            if (! $account || ($method === 'cash') !== $isCashAccount) {
-                throw ValidationException::withMessages([
-                    'payment_account_id' => 'Pilih akun penerimaan yang sesuai dengan metode pembayaran.',
-                ]);
-            }
-            if ($sale->order_mode === Sale::ORDER_MODE_TITIP && $method === 'non_cash'
-                && $account->accountType->account_type_code !== 'QRIS') {
-                throw ValidationException::withMessages([
-                    'payment_account_id' => 'Pilih akun QRIS untuk pesanan titip.',
-                ]);
-            }
-        }
-
-        $this->saleService->submit(
-            $sale,
-            (int) $paymentAccountId,
-            $validated
-        );
+        $this->saleService->submit($sale, $validated);
 
         return redirect()
             ->route('sales.show', $sale)

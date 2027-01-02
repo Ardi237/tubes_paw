@@ -45,12 +45,6 @@ class SalesPostingService
                 ]);
             }
 
-            if ($lockedSale->payment_account_id === null) {
-                throw ValidationException::withMessages([
-                    'payment_account_id' => 'Pilih akun penerimaan sebelum mengajukan penjualan.',
-                ]);
-            }
-
             $payment = $lockedSale->payment()->lockForUpdate()->first();
             if (! $payment || $payment->confirmed_at === null
                 || $this->toCents($payment->paid_amount) !== $this->toCents($lockedSale->total_amount)) {
@@ -305,7 +299,6 @@ class SalesPostingService
     {
         return $sale->fresh([
             'user',
-            'paymentAccount.balance',
             'transaction.details.account',
             'details.saleGood.good.product',
             'details.saleService.serviceVariant.service.product',

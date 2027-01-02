@@ -6,10 +6,11 @@
 <div class="page-header">
     <div>
         <h1>Dashboard Persediaan</h1>
-        <p>Ringkasan stok saat ini dan transaksi pada periode yang dipilih.</p>
+        <p>{{ auth()->user()->hak_akses === 'owner' ? 'Ringkasan stok saat ini dan transaksi pada periode yang dipilih.' : 'Ringkasan stok saat ini.' }}</p>
     </div>
 </div>
 
+@if(auth()->user()->hak_akses === 'owner')
 <div class="card report-filter-panel">
     <form method="GET" action="{{ route('inventory.dashboard') }}" class="filter-form">
         <div class="form-group"><label for="start_date">Dari tanggal</label><input id="start_date" type="date" name="start_date" value="{{ $filters['start_date'] }}"></div>
@@ -18,6 +19,7 @@
     </form>
     <p class="report-note">Periode berlaku untuk penjualan dan arus kas. Angka stok menunjukkan kondisi saat ini.</p>
 </div>
+@endif
 
 <section class="dashboard-section" aria-labelledby="inventory-current-title">
     <div class="dashboard-section-heading"><h2 id="inventory-current-title">Stok Saat Ini</h2></div>
@@ -28,6 +30,7 @@
     </div>
 </section>
 
+@if(auth()->user()->hak_akses === 'owner')
 <section class="dashboard-section" aria-labelledby="inventory-period-title">
     <div class="dashboard-section-heading"><h2 id="inventory-period-title">Kinerja Periode</h2></div>
     <div class="dashboard-metrics">
@@ -38,13 +41,16 @@
         @endif
     </div>
 </section>
+@endif
 
 <div class="card">
     <h2>Buka Laporan</h2>
     <div class="dashboard-shortcuts">
         <a class="btn btn-secondary" href="{{ route('inventory.stock-card') }}">Kartu Stok</a>
         <a class="btn btn-secondary" href="{{ route('inventory.low-stock') }}">Stok Minimum</a>
+        @if(auth()->user()->hak_akses === 'owner')
         <a class="btn btn-secondary" href="{{ route('inventory.sales-report') }}">Laporan Penjualan</a>
+        @endif
     </div>
 </div>
 @endsection

@@ -19,7 +19,8 @@ class InventoryReportController extends Controller
     public function dashboard(ReportFilterRequest $request)
     {
         $filters = $request->filters();
-        $sales = $this->salesReportService->summary($filters);
+        $isOwner = $request->user()->hak_akses === 'owner';
+        $sales = $isOwner ? $this->salesReportService->summary($filters) : null;
 
         $stock = DB::table('goods')
             ->join('product', 'product.product_id', '=', 'goods.product_id')
@@ -35,7 +36,7 @@ class InventoryReportController extends Controller
             ->whereColumn('goods.stock_quantity', '<=', 'goods.minimum_stock')
             ->count();
 
-        $finance = $request->user()->hak_akses === 'owner'
+        $finance = $isOwner
             ? $this->financeReportService->summary($filters)
             : null;
 

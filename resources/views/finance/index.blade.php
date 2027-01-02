@@ -6,12 +6,11 @@
     <div class="page-header">
         <div>
             <h1>Ringkasan Keuangan</h1>
-            <p>Saldo akun dan transaksi yang sudah dicatat oleh modul keuangan.</p>
+            <p>Uang masuk, uang keluar, dan transaksi yang sudah dicatat.</p>
         </div>
         <div class="actions">
             <a class="btn" href="{{ route('finance.transactions.create') }}">+ Transaksi Manual</a>
             <a class="btn btn-secondary" href="{{ route('finance.categories.index') }}">Kategori</a>
-            <a class="btn btn-secondary" href="{{ route('finance.reconciliation') }}">Rekonsiliasi</a>
         </div>
     </div>
 
@@ -70,16 +69,13 @@
         </form>
     </div>
 
-    @php($netCash = (float) $summary->total_money_in - (float) $summary->total_money_out)
     <div class="report-metrics">
-        <x-ui.metric-card label="Saldo Akun Aktif" note="Kondisi saat ini" :tone="(float) $totalBalance < 0 ? 'danger' : null">Rp {{ number_format((float) $totalBalance, 0, ',', '.') }}</x-ui.metric-card>
         <x-ui.metric-card label="Total Uang Masuk" note="Sesuai filter">Rp {{ number_format((float) $summary->total_money_in, 0, ',', '.') }}</x-ui.metric-card>
         <x-ui.metric-card label="Total Uang Keluar" note="Sesuai filter">Rp {{ number_format((float) $summary->total_money_out, 0, ',', '.') }}</x-ui.metric-card>
-        <x-ui.metric-card label="Arus Kas Bersih" note="Uang masuk dikurangi keluar" :tone="$netCash < 0 ? 'danger' : null">Rp {{ number_format($netCash, 0, ',', '.') }}</x-ui.metric-card>
     </div>
 
     <div class="card report-panel">
-        <div class="report-panel-header"><h2>Daftar Akun</h2><p>Saldo hanya berubah melalui proses transaksi.</p></div>
+        <div class="report-panel-header"><h2>Daftar Akun</h2><p>Akun yang dipakai untuk menerima dan membayar uang.</p></div>
 
         <div class="table-responsive">
             <table class="data-table">
@@ -88,7 +84,6 @@
                         <th>Akun</th>
                         <th>Jenis</th>
                         <th>Nomor</th>
-                        <th>Saldo</th>
                         <th>Status</th>
                     </tr>
                 </thead>
@@ -98,9 +93,6 @@
                             <td>{{ $account->account_name }}</td>
                             <td>{{ $account->accountType->account_type_name }}</td>
                             <td>{{ $account->account_number ?? '-' }}</td>
-                            <td class="{{ (float) ($account->balance?->current_balance ?? 0) < 0 ? 'text-danger' : '' }}">
-                                Rp {{ number_format((float) ($account->balance?->current_balance ?? 0), 0, ',', '.') }}
-                            </td>
                             <td>
                                 <span class="status-badge {{ $account->is_active ? 'status-active' : 'status-inactive' }}">
                                     {{ $account->is_active ? 'Aktif' : 'Nonaktif' }}
@@ -108,7 +100,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="empty-state">Belum ada akun keuangan.</td></tr>
+                        <tr><td colspan="4" class="empty-state">Belum ada akun keuangan.</td></tr>
                     @endforelse
                 </tbody>
             </table>

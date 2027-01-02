@@ -17,20 +17,16 @@ class TransactionDetail extends Model
     protected $fillable = [
         'transaction_id',
         'account_id',
-        'balance_before',
         'money_in',
         'money_out',
-        'balance_after',
         'description',
     ];
 
     protected function casts(): array
     {
         return [
-            'balance_before' => 'decimal:2',
             'money_in' => 'decimal:2',
             'money_out' => 'decimal:2',
-            'balance_after' => 'decimal:2',
         ];
     }
 

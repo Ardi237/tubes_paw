@@ -57,28 +57,26 @@
             </div>
         @endif
 
-        <div class="menu-group">
-            <p class="menu-label">Keuangan &amp; Laporan</p>
-            @if(auth()->user()->hak_akses === 'owner')
+        @if(auth()->user()->hak_akses === 'owner')
+            <div class="menu-group">
+                <p class="menu-label">Keuangan &amp; Laporan</p>
                 <a href="{{ route('finance.index') }}"
                    class="{{ request()->routeIs('finance.*') ? 'active' : '' }}"
                    @if(request()->routeIs('finance.*')) aria-current="page" @endif>
                     Keuangan
                 </a>
-            @endif
-            <a href="{{ route('inventory.sales-report') }}"
-               class="{{ request()->routeIs('inventory.sales-report', 'inventory.sales-export', 'inventory.product-sales-report') ? 'active' : '' }}"
-               @if(request()->routeIs('inventory.sales-report', 'inventory.sales-export', 'inventory.product-sales-report')) aria-current="page" @endif>
-                Laporan Penjualan
-            </a>
-            @if(auth()->user()->hak_akses === 'owner')
+                <a href="{{ route('inventory.sales-report') }}"
+                   class="{{ request()->routeIs('inventory.sales-report', 'inventory.sales-export', 'inventory.product-sales-report') ? 'active' : '' }}"
+                   @if(request()->routeIs('inventory.sales-report', 'inventory.sales-export', 'inventory.product-sales-report')) aria-current="page" @endif>
+                    Laporan Penjualan
+                </a>
                 <a href="{{ route('purchases.report') }}"
                    class="{{ request()->routeIs('purchases.report', 'purchases.report-export') ? 'active' : '' }}"
                    @if(request()->routeIs('purchases.report', 'purchases.report-export')) aria-current="page" @endif>
                     Laporan Pembelian
                 </a>
-            @endif
-        </div>
+            </div>
+        @endif
     </nav>
 
     <div class="sidebar-bottom">Sistem Operasional Yunus Fotocopy</div>

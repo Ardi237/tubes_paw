@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\AccountBalance;
+use App\Models\Account;
 use App\Models\Transaction;
 use App\Models\TransactionDetail;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +16,7 @@ class FinancePostingService
             $transaction = Transaction::query()->create($header);
 
             $orderedDetails = collect($details)
-                ->sortBy(fn (array $detail) => (int) $detail['account_id'])
+                ->sortBy(fn (array $detail) => (int) ($detail['account_id'] ?? 0))
                 ->values();
 
             foreach ($orderedDetails as $index => $detail) {
@@ -29,39 +29,21 @@ class FinancePostingService
                     ]);
                 }
 
-                $balance = AccountBalance::query()
-                    ->where('account_id', $detail['account_id'])
-                    ->whereHas('account', fn ($query) => $query->where('is_active', true))
-                    ->lockForUpdate()
-                    ->first();
+                $accountId = $detail['account_id'] ?? null;
 
-                if (! $balance) {
+                // Akun bersifat opsional; jika diisi harus akun yang masih aktif.
+                if ($accountId !== null && ! Account::query()->whereKey($accountId)->where('is_active', true)->exists()) {
                     throw ValidationException::withMessages([
-                        "details.$index.account_id" => 'Akun aktif beserta saldo tidak ditemukan.',
-                    ]);
-                }
-
-                $balanceBeforeCents = $this->toCents($balance->current_balance);
-                $balanceAfterCents = $balanceBeforeCents + $moneyInCents - $moneyOutCents;
-
-                if ($balanceAfterCents < 0) {
-                    throw ValidationException::withMessages([
-                        "details.$index.money_out" => 'Saldo akun tidak cukup untuk transaksi ini.',
+                        "details.$index.account_id" => 'Akun aktif tidak ditemukan.',
                     ]);
                 }
 
                 TransactionDetail::query()->create([
                     'transaction_id' => $transaction->transaction_id,
-                    'account_id' => $detail['account_id'],
+                    'account_id' => $accountId,
                     'money_in' => $this->fromCents($moneyInCents),
                     'money_out' => $this->fromCents($moneyOutCents),
-                    'balance_before' => $this->fromCents($balanceBeforeCents),
-                    'balance_after' => $this->fromCents($balanceAfterCents),
                     'description' => $detail['description'] ?? null,
-                ]);
-
-                $balance->update([
-                    'current_balance' => $this->fromCents($balanceAfterCents),
                 ]);
             }
 

@@ -49,7 +49,7 @@ class ManualFinanceService
             'transaction_date' => $data['transaction_date'],
             'description' => $data['description'] ?? null,
         ], [[
-            'account_id' => $data['account_id'],
+            'account_id' => $data['account_id'] ?? null,
             $moneyField => $data['amount'],
             'description' => $data['description'] ?? null,
         ]]);
